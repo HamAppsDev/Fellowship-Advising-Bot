@@ -1,0 +1,56 @@
+# Updates the site on every push to main: tests, builds, then uploads. If a test fails, the live site stays as it was.
+# Signs in with the role from infra/github-deploy-role.yaml, so there are no AWS keys in GitHub.
+# Repository variables: AWS_DEPLOY_ROLE_ARN, SITE_BUCKET, DISTRIBUTION_ID, and AI_ENDPOINT only once the AI is switched on.
+name: Update the site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # The checks compare our data with Hamilton's pages. Saved copies are reused until the award data changes.
+      - uses: actions/cache@v4
+        with:
+          path: cache
+          key: hamilton-pages-${{ hashFiles('data/awards.json', 'scripts/fetch.mjs') }}
+
+      - run: npm run fetch
+
+      - run: npm test
+
+      - run: npm run build
+        env:
+          AI_ENDPOINT: ${{ vars.AI_ENDPOINT }}
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+
+      - name: Upload the site and clear the cache
+        run: |
+          aws s3 sync dist "s3://${{ vars.SITE_BUCKET }}" --delete --no-progress --cache-control "public, max-age=300"
+          aws cloudfront create-invalidation --distribution-id "${{ vars.DISTRIBUTION_ID }}" --paths '/*'

@@ -6,7 +6,9 @@ An unofficial student project by HamApps, made at the request of the Director of
 
 ## Where things stand
 
-The site runs on your own computer. It is not online, and the award data is still a draft.
+A draft preview is online for reviewers, hidden from search engines. It has not launched, and the award data is still a draft.
+
+Every push to `main` updates the preview, usually within a few minutes. If a test fails, the preview stays as it was; the repository's Actions tab shows why.
 
 | Phase | What it covers | Status |
 |---|---|---|
@@ -46,7 +48,8 @@ site/       The website. match.js holds the matching rules, format.js the dates,
             personal details first.
 server/     The AI function: handler.js makes the decisions, prompts.js instructs the
             model, aws.js talks to Amazon, and demo.js is the practice stand-in.
-infra/      The template that would create the AWS pieces. Nothing is deployed.
+infra/      AWS templates. hosting.yaml is the preview site, github-deploy-role.yaml lets GitHub
+            update it, and template.yaml is the AI function (not deployed).
 docs/       Guides.
 data/       awards.json is the master copy. The spreadsheet is made from it.
             concentrations.json lists Hamilton's concentrations and our field groups.

@@ -1,0 +1,54 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  The role GitHub Actions uses to update the Fellowship Finder site on every push to main (.github/workflows/deploy.yml).
+  It can only change this site's files and clear its cache. Deploy in us-east-2.
+
+Parameters:
+  GitHubSubPrefix:
+    Type: String
+    Default: repo:HamAppsDev@359968926/Fellowship-Advising-Bot@1510966839
+    Description: The repository as GitHub names it in sign-in tokens (gh api repos/OWNER/NAME/actions/oidc/customization/sub).
+  SiteBucketName:
+    Type: String
+    Description: BucketName output of the hosting stack (infra/hosting.yaml).
+  DistributionId:
+    Type: String
+    Description: DistributionId output of the hosting stack.
+
+Resources:
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: GitHub Actions updates the Fellowship Finder site (main branch only).
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            # GitHub's identity provider already exists in this AWS account (made by the hameats stack).
+            Principal:
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub ${GitHubSubPrefix}:ref:refs/heads/main
+      Policies:
+        - PolicyName: update-site
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub arn:${AWS::Partition}:s3:::${SiteBucketName}
+              - Effect: Allow
+                Action: [s3:PutObject, s3:DeleteObject]
+                Resource: !Sub arn:${AWS::Partition}:s3:::${SiteBucketName}/*
+              - Effect: Allow
+                Action: cloudfront:CreateInvalidation
+                Resource: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${DistributionId}
+
+Outputs:
+  DeployRoleArn:
+    Description: Put this in the GitHub repository variable AWS_DEPLOY_ROLE_ARN.
+    Value: !GetAtt DeployRole.Arn
