@@ -1,0 +1,18 @@
+{
+  "name": "fellowship-finder",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch": "node scripts/fetch.mjs",
+    "check": "node scripts/check-data.mjs",
+    "links": "node scripts/links.mjs",
+    "gaps": "node scripts/gaps-report.mjs",
+    "sheet:export": "node scripts/sheet.mjs export",
+    "sheet:import": "node scripts/sheet.mjs import",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "exceljs": "^4.4.0"
+  }
+}

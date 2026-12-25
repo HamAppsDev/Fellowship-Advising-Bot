@@ -1,0 +1,107 @@
+# Fellowship Finder
+
+A web tool to help Hamilton College students see which fellowships to consider and when to apply. A student answers a few questions, gets a shortlist, and takes it to a meeting with the Director of Student Fellowships.
+
+An unofficial student project by HamApps, made at the request of the Director of Student Fellowships. Not an official Hamilton College website.
+
+## Where things stand
+
+There is no website yet. So far the project holds the award data and the tools to check and correct it.
+
+| Phase | What it covers | Status |
+|---|---|---|
+| 1 | Award data | Drafted, waiting for review |
+| 2 | Browse, questionnaire and shortlist | Not started |
+| 3 | Optional AI help | Not started |
+| 4 | Accuracy check | Not started |
+| 5 | Privacy, accessibility and launch | Not started |
+
+## Start here
+
+| If you want to... | Open |
+|---|---|
+| See what still needs deciding, and answer it | [QUESTIONS.md](QUESTIONS.md) |
+| See the problems found in the award pages | [gaps-report.md](gaps-report.md) |
+| Review or correct awards without code | [data/awards-for-review.xlsx](data/awards-for-review.xlsx) (start with its "How to use" tab) |
+| See the data the website will use | [data/awards.json](data/awards.json) |
+
+## What's in each folder
+
+```
+data/       awards.json is the master copy. The spreadsheet is made from it.
+scripts/    Tools that collect, check, export and import the data.
+tests/      Automatic tests for the data and the spreadsheet import.
+cache/      Saved copies of Hamilton's pages. Not in Git; made by "npm run fetch".
+```
+
+## Set up
+
+You need [Node.js](https://nodejs.org) 20 or later. In this folder, run:
+
+```
+npm install
+npm run fetch
+npm run links
+npm test
+```
+
+`fetch` takes about three minutes because it waits between pages, as Hamilton's site asks. The checks and tests need those saved pages, so run it first on a new computer.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run check` | Checks that values are allowed, quotes appear on Hamilton's pages, and the data matches the list page |
+| `npm test` | Runs that check plus the spreadsheet tests |
+| `npm run gaps` | Rewrites `gaps-report.md` from the data. Run `npm run links` first on a new computer |
+| `npm run links` | Tests whether links to outside sites open |
+| `npm run sheet:export` | Makes a new review spreadsheet. **This replaces the existing one** |
+| `node scripts/text.mjs truman` | Prints the saved text of any award page whose address contains that word |
+
+## Common tasks
+
+### Load corrections from the spreadsheet
+
+1. Save the returned file under a new name, such as `data/returned.xlsx`, so an export can't overwrite it.
+2. Preview the changes. Nothing is saved yet:
+   ```
+   node scripts/sheet.mjs import data/returned.xlsx
+   ```
+3. If they look right, save them:
+   ```
+   node scripts/sheet.mjs import data/returned.xlsx --save
+   ```
+4. If a correction answers a question, delete that question from the award's `review_notes` in `data/awards.json`. This is not automatic.
+5. Run `npm test`, `npm run gaps` and `npm run sheet:export`.
+
+If anything in the file is invalid, the import lists the problems and saves nothing.
+
+### Check whether Hamilton's pages have changed
+
+1. Delete the `cache` folder.
+2. Run `npm run fetch`, `npm run links` and `npm run check`.
+3. Each error names an award that no longer matches the website. Correct it in the spreadsheet or in `awards.json`.
+
+### Do not run `build-draft.mjs` again
+
+`scripts/build-draft.mjs` made the first draft of the data. Running it with `--force` erases every correction made since.
+
+## Reading the data
+
+- **`unknown`** means Hamilton's pages don't say. It never means "no restriction".
+- **`unclear`** means a page says something we couldn't interpret with confidence.
+- **`conflict`** means two statements on Hamilton's pages disagree.
+- **`deadline`** holds only dates printed with a year. Timing such as "Mid-February" is in `other_dates`.
+- **`campus-intent-to-apply`** is an early campus step, not the final application deadline.
+- **`sources`** holds the exact wording behind a value and the page it came from.
+- **`private_check`** marks topics the tool must never ask about, such as Pell Grants or ancestry.
+- **`purpose_tags`** are our own labels, not Hamilton's.
+- **`verified_by_melissa`** is false until she has checked that award.
+
+## Rules to keep
+
+- Use only Hamilton's pages or Melissa's corrections. Never fill a gap from memory or an outside site.
+- Never tell a student they are definitely eligible.
+- Decide eligibility with ordinary code, not AI.
+- Store no student or visitor data.
+- Don't launch until Melissa has checked the data and HamApps has approved it.
