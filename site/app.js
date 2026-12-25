@@ -1,11 +1,14 @@
 // Draws the pages. Answers live only in the variables below: refreshing or closing the page clears them.
-// Nothing here writes to cookies, storage or the address bar, and the only request is for data.json.
+// Nothing here writes to cookies, storage or the address bar, and the only request is for data.json,
+// unless the AI help is switched on. ai.js then sends the text typed in an AI box, and nothing else.
 import { matchAll, evaluate, emptyProfile, gradYearOptions, timing, byDeadline, deadlineMoment, join, classText, citizenshipText, gpaText, fieldText, CLASS_LABEL, FIELD_LABEL, TAG_LABEL, GPA_LABEL } from './match.js';
 import { longDate, plainDate, datePieces, DEADLINE_LABEL, NOMINATION, looseDates, fixedDates, nextStep, calendarEvents, makeIcs, shortlistText, shortlistItem, profileLines } from './format.js';
 
+import { aiStatus, askAi, knownOnly, MAX_TEXT, TOPICS } from './ai.js';
+
 const LIST_PAGE = 'https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards';
 const NOMINATION_MEANS = 'Campus nomination means Hamilton has to put you forward, so you apply through the fellowships office first, with an earlier campus deadline.';
-let data, profile = emptyProfile(), citizenshipSkipped = false, submitted = false;
+let data, ai = { on: false }, profile = emptyProfile(), citizenshipSkipped = false, submitted = false;
 const shortlist = new Set(), include = { gpa: false, citizenship: false };
 let filters = freshFilters();
 function freshFilters() { return { q: '', nomination: '', classYear: '', field: '', tag: '', citizenship: '', when: '', unknown: true, sort: 'deadline' }; }
@@ -96,6 +99,71 @@ function cardList(results, first = Infinity, draw = r => card(r.award, r)) {
   return [ul, b];
 }
 
+// ---------- AI help (optional) ----------
+const AI_NOTICE = 'This text is sent to an AI service. Please leave out your name, GPA and other personal details.';
+const AI_ERROR = { limit: 'AI help has reached its limit for now. Everything else on this site still works.', off: 'AI help is switched off right now. Everything else on this site still works.', failed: "The AI didn't answer. Try again, or carry on without it." };
+const removedNote = list => list?.length ? h('p', { class: 'small' }, `Before sending, we removed what looked like: ${join(list)}.`) : null;
+function aiBox({ id, label, button, task, show, title }) {
+  const area = h('textarea', { id, rows: 3, maxlength: MAX_TEXT, 'aria-describedby': `${id}-note` }), out = h('div', { class: 'ai-out' });
+  const go = h('button', { type: 'button', onclick: async () => {
+    if (area.value.trim().length < 3) { out.replaceChildren(h('p', {}, 'Type a few words first.')); say('Type a few words first.'); return area.focus(); }
+    if (go.getAttribute('aria-disabled')) return;
+    go.setAttribute('aria-disabled', 'true'); out.replaceChildren(h('p', {}, 'Asking the AI…')); say('Asking the AI.');
+    const r = await askAi(task, area.value);
+    go.removeAttribute('aria-disabled');
+    if (r.error) { out.replaceChildren(...[h('p', {}, AI_ERROR[r.error]), removedNote(r.removed)].filter(Boolean)); say(AI_ERROR[r.error]); return; }
+    const head = h('h2', { tabindex: '-1' }, title);
+    out.replaceChildren(...[head, ...show(r, out), removedNote(r.removed)].filter(Boolean)); if (out.isConnected) head.focus();
+  } }, button);
+  return h('div', { class: 'ai' }, ai.demo ? h('p', { class: 'demo' }, 'Demo mode: practice replies from simple keyword matching, not a real AI.') : null,
+    h('label', { for: id }, label), area, h('p', { id: `${id}-note`, class: 'small' }, `${AI_NOTICE} ${MAX_TEXT} characters at most.`), go, out);
+}
+const goalsBox = apply => aiBox({ id: 'goals', task: 'goals', label: 'Or describe your goals in a sentence or two', button: 'Suggest interests', title: 'Suggested interests', show: (r, out) => {
+  const tags = knownOnly(r.tags, Object.keys(TAG_LABEL)), picked = new Set(tags);
+  if (!tags.length) return [h('p', {}, 'The AI found no clear match. Choose from the list above instead.')];
+  const close = text => { out.replaceChildren(h('p', {}, text)); say(text); $('#goals').focus(); };
+  return [h('p', {}, 'Nothing changes until you add them. Untick any that are wrong.'),
+    h('div', { class: 'choices' }, tags.map(t => choice('checkbox', 'suggested', t, TAG_LABEL[t], true, e => { e.target.checked ? picked.add(t) : picked.delete(t); }))),
+    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: () => { const add = [...picked]; if (add.length) apply(add); close(add.length ? `Added ${join(add.map(t => TAG_LABEL[t].toLowerCase()))} to your interests.` : 'Nothing was added.'); } }, 'Add to my interests'),
+      h('button', { type: 'button', onclick: () => close('Suggestions ignored.') }, 'Ignore'))];
+} });
+// The AI only chooses awards and topics. Every fact below, including dates, comes from the award data.
+const ASK_ELSE = () => ['Check the official site or ask ', link(data.meta.compass_url, 'Melissa Welshans', 'in Compass'), '.'];
+const TOPIC = {
+  description: a => ['About', a.description, [{ text: '', url: LIST_PAGE }]],
+  deadline: a => ['Deadline', deadlineLines(a, timing(a, new Date())), [a.deadline_source, ...a.other_dates.filter(d => !d.outdated).flatMap(d => d.sources)]],
+  nomination: a => ['Campus nomination', `${NOMINATION[a.nomination_required.value]}.${a.nomination_required.note ? ` ${a.nomination_required.note}` : ''}`, a.nomination_required.sources],
+  class_year: a => ['Class year', classText(a) && `Open to ${classText(a)}.${a.class_years.note ? ` ${a.class_years.note}` : ''}`, a.class_years.sources],
+  citizenship: a => ['Citizenship', citizenshipText(a) && `${citizenshipText(a)}${a.citizenship.note ? ` ${a.citizenship.note}` : ''}`, a.citizenship.sources],
+  gpa: a => ['Minimum GPA', gpaText(a), a.gpa.sources],
+  field: a => ['Field of study', fieldText(a) && `${fieldText(a)}.${a.fields_of_study.note ? ` ${a.fields_of_study.note}` : ''}`, a.fields_of_study.sources],
+  requirements: a => ['Other requirements', a.other_requirements.length ? h('ul', {}, a.other_requirements.map(r => h('li', {}, `${r.text}${r.kind === 'preference' ? ' (preferred)' : ''}${r.private_check ? ' (check this privately)' : ''}`))) : null, a.other_requirements.flatMap(r => r.sources)],
+};
+function factRow(a, topic) {
+  const [name, value, from] = TOPIC[topic](a), seen = new Set(), src = (from || []).filter(s => s?.url && !seen.has(s.url + s.text) && seen.add(s.url + s.text));
+  return h('div', {}, h('dt', {}, name), h('dd', {}, value || ["Hamilton's page doesn't say. ", ASK_ELSE()]),
+    value && src.length ? h('dd', { class: 'small' }, 'Source: ', src.map((s, i) => [i ? '; ' : '', s.text ? `“${s.text}” ` : '', link(s.url, s.url === LIST_PAGE ? 'Awards list' : 'Award page', `for ${a.name}`)])) : null);
+}
+const ASK_TEXT = {
+  not_in_data: () => ["The award data doesn't cover that. ", ASK_ELSE()], no_such_award: () => ["We couldn't match that to an award on Hamilton's list. Try its full name, or search the list below."],
+  eligibility: () => ["This tool can't confirm that you're eligible. Here is what Hamilton's pages say, to go over with ", link(data.meta.compass_url, 'Melissa Welshans', 'in Compass'), '.'],
+  chances: () => ["This tool can't predict anyone's chances. ", link(data.meta.compass_url, 'Melissa Welshans', 'in Compass'), ' can help you judge fit.'], essay: () => ["This tool doesn't write or edit applications. ", link(data.meta.compass_url, 'Melissa Welshans', 'in Compass'), ' can help with essays.'],
+  browse: () => ['Use the search and filters below to see awards by deadline, class year and more.'], off_topic: () => ["This tool only answers questions about the awards on Hamilton's list."],
+};
+const askBox = () => aiBox({ id: 'ask', task: 'ask', label: 'Ask about an award', button: 'Ask', title: 'Answer', show: r => {
+  const awards = knownOnly(r.award_ids, data.awards.map(a => a.id)).map(id => data.awards.find(a => a.id === id)), topics = knownOnly(r.topics, TOPICS);
+  if (r.kind === 'answer' && !awards.length) return [h('p', {}, topics.includes('nomination') ? NOMINATION_MEANS : ASK_TEXT.no_such_award())];
+  const intro = r.kind === 'answer' ? ["From Hamilton's award data. The AI only chose which facts to show, so check that they answer your question."] : (ASK_TEXT[r.kind] || ASK_TEXT.not_in_data)();
+  return [h('p', {}, intro), ...awards.map(a => h('div', { class: 'answer' }, h('h3', {}, a.name), topics.length ? h('dl', {}, topics.map(t => factRow(a, t))) : null,
+    h('p', { class: 'links' }, a.hamilton_url ? link(a.hamilton_url, 'Hamilton page', `for ${a.name}`) : null, a.official_url ? link(a.official_url, 'Official site', `for ${a.name}`) : null)))];
+} });
+function fillAi() {
+  if (!ai.on) return;
+  const g = $('#goals-slot'), a = $('#ask-slot');
+  if (g && !g.children.length) g.append(goalsBox(add => { profile.interests = [...new Set([...profile.interests, ...add])]; document.querySelectorAll('[name=interest]').forEach(x => { x.checked = profile.interests.includes(x.value); }); if (submitted) drawResults($('#results')); }));
+  if (a && !a.children.length) a.append(askBox());
+}
+
 // ---------- Find my matches ----------
 function question(title, why, ...body) {
   return h('fieldset', {}, h('legend', {}, title), h('p', { class: 'why' }, `Why we ask: ${why}`), ...body);
@@ -119,7 +187,7 @@ function matchView() {
     question('What is your concentration?', 'some awards are for certain fields.', h('div', { class: 'row' },
       select('conc1', 'Concentration', conc, profile.concentrations[0], setConc), select('conc2', 'Second concentration, if any', [['', 'None'], ...names.map(n => [n, n])], profile.concentrations[1], setConc))),
     question('What interests you?', 'we list awards with these purposes first. Choose any number.', h('div', { class: 'choices' },
-      Object.entries(TAG_LABEL).map(([k, l]) => choice('checkbox', 'interest', k, l, profile.interests.includes(k), e => { profile.interests = e.target.checked ? [...profile.interests, k] : profile.interests.filter(x => x !== k); changed(); })))),
+      Object.entries(TAG_LABEL).map(([k, l]) => choice('checkbox', 'interest', k, l, profile.interests.includes(k), e => { profile.interests = e.target.checked ? [...profile.interests, k] : profile.interests.filter(x => x !== k); changed(); }))), h('div', { id: 'goals-slot' })),
     question('What is your citizenship?', 'many awards are limited by citizenship. Choose all that apply.', h('div', { class: 'choices' },
       cit('us', 'U.S. citizen'), cit('pr', 'U.S. permanent resident'), cit('other', 'Citizen of another country'),
       choice('checkbox', 'citizenship', 'skip', 'Prefer not to say', citizenshipSkipped, e => { citizenshipSkipped = e.target.checked; if (e.target.checked) { profile.citizenship = []; form.querySelectorAll('[name=citizenship]:not([value=skip])').forEach(x => { x.checked = false; }); } changed(); }))),
@@ -193,7 +261,7 @@ function browseView() {
     choice('checkbox', 'unknown', '1', "Include awards where Hamilton's page doesn't say", filters.unknown, set('unknown')),
     h('button', { type: 'button', onclick: () => { filters = freshFilters(); render(); $('#q').focus(); say('Filters cleared.'); } }, 'Clear filters')));
   draw();
-  return [h('h1', { tabindex: '-1' }, 'Browse all awards'), h('p', { class: 'lede' }, NOMINATION_MEANS),
+  return [h('h1', { tabindex: '-1' }, 'Browse all awards'), h('p', { class: 'lede' }, NOMINATION_MEANS), h('div', { id: 'ask-slot' }),
     h('div', { class: 'browse' }, h('form', { class: 'side', role: 'search', autocomplete: 'off', onsubmit: e => e.preventDefault() },
       h('div', { class: 'field' }, h('label', { for: 'q' }, 'Search by name or keyword'), h('input', { id: 'q', type: 'search', value: filters.q, oninput: e => { filters.q = e.target.value.trim(); clearTimeout(wait); wait = setTimeout(() => draw(true), 200); } })), panel), out)];
 }
@@ -237,7 +305,7 @@ const VIEWS = { match: [matchView, 'Find my matches'], browse: [browseView, 'Bro
 let current = null;
 function updateCount() { const c = $('#count'); c.hidden = !shortlist.size; c.replaceChildren(String(shortlist.size), h('span', { class: 'sr' }, ' saved')); }
 function render(focus) {
-  $('#view').replaceChildren(...VIEWS[current][0]().filter(Boolean));
+  $('#view').replaceChildren(...VIEWS[current][0]().filter(Boolean)); fillAi();
   document.title = `${VIEWS[current][1]} | Fellowship Finder`;
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === `#${current}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (focus) { scrollTo(0, 0); $('h1').focus({ preventScroll: true }); }
@@ -257,6 +325,7 @@ try {
   $('#checked').textContent = `Data last checked on ${plainDate(data.meta.last_checked)}.`;
   addEventListener('hashchange', () => route());
   route(true);
+  aiStatus().then(s => { ai = s; fillAi(); }); // the page never waits for this
 } catch {
   $('#view').replaceChildren(h('p', {}, 'The award list could not load. Refresh the page, or use ', link(LIST_PAGE, "Hamilton's Award Opportunities page"), '.'));
 }

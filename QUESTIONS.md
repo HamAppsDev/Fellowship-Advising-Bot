@@ -6,12 +6,14 @@ This file is re-read at the start of every phase.
 ## 1. Which AWS services run hamapps.dev, and can Claude see its current setup and repository?
 - **Blocks:** Phase 3
 - **Default:** plan a static site plus one small server function.
-- **Answer:**
+- **Answer (2026-12-25):** AWS Lambda.
+- **Still needed:** how visitors reach it (CloudFront, API Gateway or a Lambda function URL), which Region it is in, how it is deployed, and access to the repository or a description of it.
 
 ## 2. Who owns the AWS account and pays for Bedrock, and what monthly limit should apply?
 - **Blocks:** turning on AI in Phase 3
 - **Default:** keep the AI features off until this is set.
-- **Answer:**
+- **Answer (2026-12-25):** Brandon, owner of HamApps.
+- **Still needed:** the monthly limit in dollars, from Brandon. Suggested: $10. Normal use should stay under about $6.
 
 ## 3. Who is the privacy contact named on the site?
 - **Blocks:** launch
@@ -77,3 +79,19 @@ This file is re-read at the start of every phase.
 - **Blocks:** launch
 - **Default:** use them.
 - **Answer:**
+
+---
+
+*Added at the end of Phase 3 (2026-12-25):*
+
+## 13. May the AI function keep a small counter in an AWS database table?
+- **Why:** you decided on "no database" for student data. This table holds only the day or month, the number of AI requests and their estimated cost. Without it, only delayed billing data could stop overspending.
+- **Blocks:** turning on AI
+- **Default:** yes, for those numbers only.
+- **Answer (2026-12-25):** No. The table was removed. The function reads the usage counts Amazon already keeps, and stores nothing.
+
+## 14. Is 300 AI requests a day, for everyone combined, the right limit?
+- **Why:** the site is public and does not record who is asking, so one person could use up the day's limit. At 300 a day, the AI should cost about $6 a month at most.
+- **Blocks:** turning on AI
+- **Default:** 300.
+- **Answer (2026-12-25):** Not sure. Keeping 300 for now. The monthly limit is the main protection, and this number is easy to change.

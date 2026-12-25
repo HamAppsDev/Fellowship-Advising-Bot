@@ -1,0 +1,167 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Fellowship Finder AI function. Creates only its own resources and changes no shared settings. The AI is off unless AiEnabled is "true".
+
+Parameters:
+  BedrockProjectId:
+    Type: String
+    AllowedPattern: "proj_[A-Za-z0-9]+"
+    Description: Bedrock project with data retention set to "none" (docs/ai-setup.md, step 2).
+  AiEnabled:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+    Description: Main switch for the AI.
+  MonthlyLimitUsd:
+    Type: Number
+    MinValue: 1
+    Description: The function stops calling the AI when its estimated cost for the month reaches this.
+  DailyRequestLimit:
+    Type: Number
+    Default: 300
+    MinValue: 1
+    Description: Most AI requests allowed per day, from everyone combined.
+  AlertEmail:
+    Type: String
+    Description: Who gets AWS budget emails.
+  SiteOrigin:
+    Type: String
+    AllowedPattern: "https://[^/]+"
+    Description: Address of the site, such as https://hamapps.dev, with no path.
+
+Rules:
+  OneRegion:
+    Assertions:
+      - Assert: !Equals [!Ref "AWS::Region", us-east-1]
+        AssertDescription: Deploy in us-east-1. The code and the retention check are for that Region only.
+
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: "sts:AssumeRole" }
+      # There is no permission to write logs, so Lambda creates none for this function.
+      Policies:
+        - PolicyName: fellowship-finder-ai
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: OneModelInOneProject
+                Effect: Allow
+                Action: "bedrock:InvokeModel"
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0"
+                  - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:project/${BedrockProjectId}"
+              - Sid: ReadRetentionSetting
+                Effect: Allow
+                Action: "bedrock:GetProject"
+                Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:project/${BedrockProjectId}"
+              - Sid: ReadLoggingSetting
+                Effect: Allow
+                Action: "bedrock:GetModelInvocationLoggingConfiguration"
+                Resource: "*"
+              # Read-only usage numbers. AWS does not allow limiting this to certain metrics.
+              - Sid: ReadUsageCounts
+                Effect: Allow
+                Action: "cloudwatch:GetMetricData"
+                Resource: "*"
+
+  Function:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: nodejs24.x
+      Handler: index.handler
+      Code: ../build/function
+      Role: !GetAtt Role.Arn
+      MemorySize: 256
+      Timeout: 20
+      # At most two copies at once. This bounds overspending while usage counts catch up, and keeps the AI from using
+      # up the Lambda capacity that other HamApps sites share.
+      ReservedConcurrentExecutions: 2
+      TracingConfig: { Mode: PassThrough }
+      Environment:
+        Variables:
+          AI_ENABLED: !Ref AiEnabled
+          BEDROCK_PROJECT_ID: !Ref BedrockProjectId
+          MONTHLY_LIMIT_USD: !Ref MonthlyLimitUsd
+          DAILY_REQUEST_LIMIT: !Ref DailyRequestLimit
+
+  Url:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !Ref Function
+      AuthType: NONE
+      Cors:
+        AllowOrigins: [!Ref SiteOrigin]
+        AllowMethods: [GET, POST]
+        AllowHeaders: [content-type]
+        MaxAge: 3600
+
+  UrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties: { Action: "lambda:InvokeFunctionUrl", FunctionName: !Ref Function, Principal: "*", FunctionUrlAuthType: NONE }
+
+  UrlInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties: { Action: "lambda:InvokeFunction", FunctionName: !Ref Function, Principal: "*", InvokedViaFunctionUrl: true }
+
+  # Second safety net. AWS billing data can lag by hours, so the function's own limit is what stops spending promptly.
+  Budget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub "${AWS::StackName}-bedrock"
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref MonthlyLimitUsd, Unit: USD }
+        CostFilters: { Service: ["Amazon Bedrock"] }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref AlertEmail }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 90 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref AlertEmail }]
+
+  StopPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Attached to the function's role by the budget action to block the AI.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Deny, Action: "bedrock:InvokeModel*", Resource: "*" }]
+
+  BudgetRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: budgets.amazonaws.com }, Action: "sts:AssumeRole", Condition: { StringEquals: { "aws:SourceAccount": !Ref "AWS::AccountId" } } }
+      Policies:
+        - PolicyName: attach-stop-policy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ["iam:AttachRolePolicy", "iam:DetachRolePolicy"]
+                Resource: !GetAtt Role.Arn
+                Condition: { ArnEquals: { "iam:PolicyARN": !Ref StopPolicy } }
+
+  BudgetStop:
+    Type: AWS::Budgets::BudgetsAction
+    Properties:
+      BudgetName: !Ref Budget
+      ActionType: APPLY_IAM_POLICY
+      ApprovalModel: AUTOMATIC
+      NotificationType: ACTUAL
+      ActionThreshold: { Type: PERCENTAGE, Value: 100 }
+      ExecutionRoleArn: !GetAtt BudgetRole.Arn
+      Definition: { IamActionDefinition: { PolicyArn: !Ref StopPolicy, Roles: [!Ref Role] } }
+      Subscribers: [{ Type: EMAIL, Address: !Ref AlertEmail }]
+
+Outputs:
+  FunctionUrl:
+    Description: Use this as AI_ENDPOINT when building the site.
+    Value: !GetAtt Url.FunctionUrl

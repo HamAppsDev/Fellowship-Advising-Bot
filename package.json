@@ -11,14 +11,21 @@
     "sheet:import": "node scripts/sheet.mjs import",
     "test": "node --test tests/",
     "start": "node scripts/serve.mjs",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "start:demo": "node scripts/serve.mjs --demo",
+    "build:server": "node scripts/build-server.mjs",
+    "ai:preflight": "node scripts/ai-preflight.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-bedrock": "^3.1197.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1197.0",
+    "@aws-sdk/client-cloudwatch": "^3.1197.0",
     "cheerio": "^1.0.0",
     "exceljs": "^4.4.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "esbuild": "^0.28.2",
     "playwright-core": "^1.66.1"
   }
 }

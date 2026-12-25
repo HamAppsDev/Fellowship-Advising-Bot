@@ -78,6 +78,12 @@ summary { cursor: pointer; font-weight: 600; color: var(--brand); padding: .5rem
 .group > h2::before { content: ""; display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .55rem; background: #7c8a92; }
 .fit > h2::before { background: var(--good); } .check > h2::before { background: none; border: 3px solid var(--care); } .unlikely > h2::before { background: none; border: 2px dashed #7c8a92; }
 
+.ai { background: var(--wash); border-radius: .5rem; padding: 1rem 1.1rem; margin-top: 1rem; max-width: 50rem; }
+.ai > label { display: block; font-weight: 600; margin-bottom: .3rem; } .ai .choice { background: #fff; }
+textarea { font: inherit; color: inherit; width: 100%; border: 1.5px solid #6d7d86; border-radius: .4rem; padding: .5rem .65rem; background: #fff; resize: vertical; }
+.demo { font-weight: 600; color: var(--care); margin-top: 0; } .ai-out > h2 { font-size: 1.2rem; margin-top: 1rem; } .answer h3 { font-size: 1.05rem; } [aria-disabled=true] { opacity: .65; }
+.answer { border-top: 1px solid var(--line); padding: .8rem 0 .2rem; margin-top: .8rem; } .answer dl { margin: .4rem 0; } .answer dt { font-weight: 700; font-size: .95rem; margin-top: .6rem; } .answer dd { margin: 0; overflow-wrap: anywhere; }
+
 .browse { display: grid; gap: 1rem 2.5rem; margin-top: 1.5rem; }
 .browse section:first-of-type h2 { margin-top: 1rem; } .total { font-weight: 600; margin-top: 0; }
 .filter-grid { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); padding: .4rem 0 1rem; align-items: end; }

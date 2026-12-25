@@ -10,9 +10,9 @@ The site runs on your own computer. It is not online, and the award data is stil
 
 | Phase | What it covers | Status |
 |---|---|---|
-| 1 | Award data | Drafted, waiting for Melissa's review |
+| 1 | Award data | Drafted, waiting for the fellowships office's review |
 | 2 | Browse, questionnaire and shortlist | Built, waiting for review |
-| 3 | Optional AI help | Not started |
+| 3 | Optional AI help | Built and switched off. Never run with the real AI |
 | 4 | Accuracy check | Not started |
 | 5 | Privacy, accessibility and launch | Not started |
 
@@ -25,6 +25,8 @@ npm start
 
 Then open <http://localhost:4173>. Only your computer can reach it. Press Ctrl+C in the terminal to stop it. After changing a file, refresh the page.
 
+The AI boxes are off. To see them with practice replies, run `npm run start:demo` instead. It uses keyword matching, not a real AI, and sends nothing outside your computer.
+
 ## Start here
 
 | If you want to... | Open |
@@ -32,18 +34,26 @@ Then open <http://localhost:4173>. Only your computer can reach it. Press Ctrl+C
 | See what still needs deciding, and answer it | [QUESTIONS.md](QUESTIONS.md) |
 | See the problems found in the award pages | [gaps-report.md](gaps-report.md) |
 | Review or correct awards without code | [data/awards-for-review.xlsx](data/awards-for-review.xlsx) (start with its "How to use" tab) |
-| See the data the website will use | [data/awards.json](data/awards.json) |
+| Switch on the AI, or see what it costs | [docs/ai-setup.md](docs/ai-setup.md) |
+| See the data the website uses | [data/awards.json](data/awards.json) |
 
 ## What's in each folder
 
 ```
 site/       The website. match.js holds the matching rules, format.js the dates,
             calendar file and shortlist text, and app.js draws the pages.
+            ai.js is the only file that talks to the AI, and redact.js removes
+            personal details first.
+server/     The AI function: handler.js makes the decisions, prompts.js instructs the
+            model, aws.js talks to Amazon, and demo.js is the practice stand-in.
+infra/      The template that would create the AWS pieces. Nothing is deployed.
+docs/       Guides.
 data/       awards.json is the master copy. The spreadsheet is made from it.
             concentrations.json lists Hamilton's concentrations and our field groups.
 scripts/    Tools that collect, check, export and import the data, and run the site.
 tests/      Automatic tests for the data, matching rules, privacy and accessibility.
 dist/       The finished site for hosting. Not in Git; made by "npm run build".
+build/      The bundled AI function. Not in Git; made by "npm run build:server".
 cache/      Saved copies of Hamilton's pages. Not in Git; made by "npm run fetch".
 ```
 
@@ -65,9 +75,11 @@ npm test
 | Command | What it does |
 |---|---|
 | `npm start` | Runs the site on your computer |
+| `npm run start:demo` | Runs the site with practice AI replies |
+| `npm run build:server` | Bundles the AI function. Run it again whenever the award data changes. It deploys nothing |
 | `npm run build` | Checks the data, then writes the finished site to `dist/`. It publishes nothing |
 | `npm run check` | Checks that values are allowed, quotes appear on Hamilton's pages, and the data matches the list page |
-| `npm test` | Runs every test: data, spreadsheet, matching rules, and the site in a real browser |
+| `npm test` | Runs every test: data, spreadsheet, matching rules, the AI function, and the site in a real browser |
 | `npm run gaps` | Rewrites `gaps-report.md` from the data. Run `npm run links` first on a new computer |
 | `npm run links` | Tests whether links to outside sites open |
 | `npm run sheet:export` | Makes a new review spreadsheet. **This replaces the existing one** |
@@ -112,12 +124,14 @@ If anything in the file is invalid, the import lists the problems and saves noth
 - **`private_check`** marks topics the tool must never ask about, such as Pell Grants or ancestry.
 - **`plan`** marks a requirement about what a student intends to do. A requirement without it is a fact we don't ask about, so the award goes to "Worth checking".
 - **`purpose_tags`** are our own labels, not Hamilton's.
-- **`verified_by_melissa`** is false until she has checked that award.
+- **`verified_by_melissa`** is false until the fellowships office has checked that award.
 
 ## Rules to keep
 
-- Use only Hamilton's pages or Melissa's corrections. Never fill a gap from memory or an outside site.
+- Use only Hamilton's pages or the fellowships office's corrections. Never fill a gap from memory or an outside site.
 - Never tell a student they are definitely eligible.
 - Decide eligibility with ordinary code, not AI.
+- The AI never writes text students see. It picks awards and topics, and our code shows the facts from the award data.
+- Send the AI only what a student types in an AI box. Never send questionnaire answers.
 - Store no student or visitor data.
-- Don't launch until Melissa has checked the data and HamApps has approved it.
+- Don't launch until the fellowships office has checked the data and HamApps has approved it.

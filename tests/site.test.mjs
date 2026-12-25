@@ -29,7 +29,7 @@ test('answers never leave the page or get saved', async () => {
   await page.waitForTimeout(300);
   const seen = page.requests.filter(r => !r.url().startsWith('blob:'));
   assert.ok(seen.every(r => r.url().startsWith(base) && r.method() === 'GET' && !r.postData()), 'only our own files');
-  assert.deepEqual([...new Set(seen.map(r => new URL(r.url()).pathname + new URL(r.url()).search))].sort().filter(p => p !== '/icon.svg'), ['/', '/app.js', '/data.json', '/format.js', '/match.js', '/style.css']);
+  assert.deepEqual([...new Set(seen.map(r => new URL(r.url()).pathname + new URL(r.url()).search))].sort().filter(p => p !== '/icon.svg'), ['/', '/ai.js', '/app.js', '/config.js', '/data.json', '/format.js', '/match.js', '/redact.js', '/style.css']);
   assert.deepEqual(await page.evaluate(async () => [document.cookie, localStorage.length, sessionStorage.length, (await indexedDB.databases()).length, location.search, location.hash]), ['', 0, 0, 0, '', '#browse']);
   assert.equal(await page.evaluate(() => JSON.stringify(history.state)), 'null');
   await page.goto(base); await page.reload(); await page.waitForSelector('form');
