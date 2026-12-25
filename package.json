@@ -9,7 +9,7 @@
     "gaps": "node scripts/gaps-report.mjs",
     "sheet:export": "node scripts/sheet.mjs export",
     "sheet:import": "node scripts/sheet.mjs import",
-    "test": "node --test tests/",
+    "test": "node --test",
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
     "start:demo": "node scripts/serve.mjs --demo",
