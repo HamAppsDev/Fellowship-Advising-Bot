@@ -1,0 +1,85 @@
+// Opens the real site in Edge or Chrome: privacy, accessibility and the main path.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { chromium } from 'playwright-core';
+import AxeBuilder from '@axe-core/playwright';
+import { serve } from '../scripts/serve.mjs';
+
+const server = await serve(0), base = `http://127.0.0.1:${server.address().port}/`;
+const browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' }));
+test.after(async () => { await browser.close(); server.close(); });
+async function open(opts = {}) {
+  const context = await browser.newContext({ viewport: { width: 1200, height: 900 }, ...opts }), page = await context.newPage();
+  page.setDefaultTimeout(5000); page.requests = []; page.problems = [];
+  page.on('request', r => page.requests.push(r)); page.on('pageerror', e => page.problems.push(e.message)); page.on('console', m => m.type() === 'error' && page.problems.push(m.text()));
+  await page.clock.setFixedTime(new Date('2026-12-25T17:00:00Z'));
+  await page.goto(base); await page.waitForSelector('form'); return page;
+}
+async function answer(page) {
+  await page.selectOption('#grad', '2028'); await page.selectOption('#conc1', 'Biology');
+  await page.getByLabel('Research').check(); await page.getByLabel('U.S. permanent resident').check(); await page.getByLabel('Below 3.3').check();
+  await page.getByRole('button', { name: 'Show my matches' }).click(); await page.waitForSelector('#g-fit');
+}
+const nav = (page, name) => page.getByRole('navigation').getByRole('link', { name }).click();
+
+test('answers never leave the page or get saved', async () => {
+  const page = await open(); await answer(page);
+  await page.locator('.save:visible').first().click(); await nav(page, 'Shortlist'); await page.waitForSelector('.picks'); await nav(page, 'Browse'); await page.fill('#q', 'peace');
+  await page.waitForTimeout(300);
+  const seen = page.requests.filter(r => !r.url().startsWith('blob:'));
+  assert.ok(seen.every(r => r.url().startsWith(base) && r.method() === 'GET' && !r.postData()), 'only our own files');
+  assert.deepEqual([...new Set(seen.map(r => new URL(r.url()).pathname + new URL(r.url()).search))].sort().filter(p => p !== '/icon.svg'), ['/', '/app.js', '/data.json', '/format.js', '/match.js', '/style.css']);
+  assert.deepEqual(await page.evaluate(async () => [document.cookie, localStorage.length, sessionStorage.length, (await indexedDB.databases()).length, location.search, location.hash]), ['', 0, 0, 0, '', '#browse']);
+  assert.equal(await page.evaluate(() => JSON.stringify(history.state)), 'null');
+  await page.goto(base); await page.reload(); await page.waitForSelector('form');
+  assert.equal(await page.inputValue('#grad'), ''); assert.equal(await page.locator('input:checked').count(), 0); assert.equal(await page.locator('#count').isVisible(), false);
+  assert.deepEqual(page.problems, []);
+});
+
+test('clear button, results and shortlist work', async () => {
+  const page = await open({ acceptDownloads: true }); await answer(page);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'results-title');
+  assert.match(await page.locator('#results').innerText(), /Likely not a match \(\d+\)/);
+  assert.match(await page.locator('#results').innerText(), /Confirm details with the official site or the fellowships office/);
+  await nav(page, 'Browse'); await page.getByRole('button', { name: 'Add to shortlist Udall Scholarship' }).click(); await nav(page, 'Shortlist');
+  const text = await page.locator('#view').innerText();
+  assert.match(text, /Intent to apply due on campus: Wednesday, February 3, 2027 at noon Eastern/); assert.doesNotMatch(text, /Your range|Citizenship: U\.S\. perm/);
+  const get = async name => { const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name }).click()]); return fs.readFileSync(await d.path(), 'utf8'); };
+  assert.match(await get(/calendar/), /DTSTART:20270203T170000Z/); assert.match(await get(/text/), /1\. Udall Scholarship/);
+  await nav(page, 'Find'); await page.getByRole('button', { name: 'Clear my answers' }).click();
+  assert.equal(await page.inputValue('#grad'), ''); assert.equal(await page.locator('#results').innerText(), '');
+  assert.deepEqual(page.problems, []);
+});
+
+test('filters and search', async () => {
+  const page = await open(); await nav(page, 'Browse');
+  const total = async want => { await page.waitForFunction(w => document.querySelector('.total')?.textContent === w, `Showing ${want} of 77 awards.`); };
+  await total(77); await page.selectOption('#f-when', 'upcoming'); await total(3); await page.selectOption('#f-when', 'passed'); await total(12);
+  assert.match(await page.locator('#list').innerText(), /Passed for this cycle: plan for next year/);
+  await page.getByRole('button', { name: 'Clear filters' }).click(); await page.fill('#q', 'udall'); await total(1);
+  assert.deepEqual(page.problems, []);
+});
+
+test('the questionnaire works with only a keyboard', async () => {
+  const page = await open(), k = page.keyboard;
+  await k.press('Tab'); assert.equal(await page.evaluate(() => document.activeElement.className), 'skip'); await k.press('Enter');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'main');
+  for (let i = 0; i < 60 && !(await page.evaluate(() => document.activeElement.type === 'submit')); i++) { if (await page.evaluate(() => document.activeElement.value === 'us')) await k.press('Space'); await k.press('Tab'); }
+  await k.press('Enter'); await page.waitForSelector('#g-fit');
+  assert.equal(await page.locator('[value=us]').isChecked(), true);
+});
+
+for (const [name, viewport] of [['desktop', { width: 1200, height: 900 }], ['small phone', { width: 320, height: 640 }]])
+  test(`no WCAG 2.2 AA problems found by axe, and no sideways scrolling: ${name}`, async () => {
+    const page = await open({ viewport });
+    const check = async where => {
+      await page.evaluate(() => [...document.querySelectorAll('details')].slice(0, 8).forEach(d => { d.open = true; }));
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
+      assert.deepEqual(violations.map(v => `${where}: ${v.id} ${v.nodes[0].html.slice(0, 150)}`), []);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} scrolls sideways`);
+    };
+    await check('form'); await answer(page); await check('results');
+    await page.locator('.save:visible').first().click(); await nav(page, 'Shortlist'); await page.waitForSelector('.picks'); await check('shortlist');
+    await nav(page, 'Browse'); await page.waitForSelector('.total'); await check('browse');
+  });

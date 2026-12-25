@@ -1,0 +1,191 @@
+{
+  "source_url": "https://www.hamilton.edu/academics/areas-of-study",
+  "last_checked": "2026-12-25",
+  "note": "Names are Hamilton's. \"fields\" is our own rough grouping. An empty list means the tool never rules anything out by field.",
+  "concentrations": [
+    {
+      "name": "Africana Studies",
+      "fields": ["humanities", "social-sciences"]
+    },
+    {
+      "name": "American Studies",
+      "fields": ["humanities", "social-sciences"]
+    },
+    {
+      "name": "Anthropology",
+      "fields": ["social-sciences"]
+    },
+    {
+      "name": "Archaeology",
+      "fields": ["social-sciences", "humanities"]
+    },
+    {
+      "name": "Art",
+      "fields": ["arts"]
+    },
+    {
+      "name": "Art History",
+      "fields": ["humanities", "arts"]
+    },
+    {
+      "name": "Asian Studies",
+      "fields": ["humanities", "social-sciences"]
+    },
+    {
+      "name": "Biochemistry/Molecular Biology",
+      "fields": ["natural-sciences"]
+    },
+    {
+      "name": "Biology",
+      "fields": ["natural-sciences"]
+    },
+    {
+      "name": "Chemical Physics",
+      "fields": ["natural-sciences"]
+    },
+    {
+      "name": "Chemistry",
+      "fields": ["natural-sciences"]
+    },
+    {
+      "name": "Chinese",
+      "fields": ["humanities"]
+    },
+    {
+      "name": "Cinema and Media Studies",
+      "fields": ["humanities", "arts"]
+    },
+    {
+      "name": "Classics",
+      "fields": ["humanities"]
+    },
+    {
+      "name": "Computer Science",
+      "fields": ["computer-science"]
+    },
+    {
+      "name": "Creative Writing",
+      "fields": ["humanities", "arts"]
+    },
+    {
+      "name": "Dance and Movement Studies",
+      "fields": ["arts"]
+    },
+    {
+      "name": "Data Science",
+      "fields": ["computer-science", "mathematics"]
+    },
+    {
+      "name": "East Asian Languages and Literatures",
+      "fields": ["humanities"]
+    },
+    {
+      "name": "Economics",
+      "fields": ["social-sciences"]
+    },
+    {
+      "name": "English",
+      "fields": ["humanities"]
+    },
+    {
+      "name": "Environmental Studies",
+      "fields": ["environmental-studies", "natural-sciences", "social-sciences", "humanities"]
+    },
+    {
+      "name": "French and Francophone Studies",
+      "fields": ["humanities"]
+    },
+    {
+      "name": "Geoarchaeology",
+      "fields": ["natural-sciences", "social-sciences"]
+    },
+    {
+      "name": "Geosciences",
+      "fields": ["natural-sciences", "environmental-studies"]
+    },
+    {
+      "name": "German Studies",
+      "fields": ["humanities"]
+    },
+    {
+      "name": "Government",
+      "fields": ["social-sciences"]
+    },
+    {
+      "name": "Hispanic Studies",
+      "fields": ["humanities"]
+    },
+    {
+      "name": "History",
+      "fields": ["humanities", "social-sciences"]
+    },
+    {
+      "name": "Interdisciplinary Concentration",
+      "fields": []
+    },
+    {
+      "name": "Japanese",
+      "fields": ["humanities"]
+    },
+    {
+      "name": "Literature and Creative Writing",
+      "fields": ["humanities", "arts"]
+    },
+    {
+      "name": "Mathematics and Statistics",
+      "fields": ["mathematics"]
+    },
+    {
+      "name": "Middle East and Islamicate Worlds Studies",
+      "fields": ["humanities", "social-sciences"]
+    },
+    {
+      "name": "Music",
+      "fields": ["arts", "humanities"]
+    },
+    {
+      "name": "Neuroscience",
+      "fields": ["natural-sciences"]
+    },
+    {
+      "name": "Philosophy",
+      "fields": ["humanities"]
+    },
+    {
+      "name": "Physics",
+      "fields": ["natural-sciences"]
+    },
+    {
+      "name": "Psychology",
+      "fields": ["social-sciences", "natural-sciences"]
+    },
+    {
+      "name": "Public Policy",
+      "fields": ["social-sciences"]
+    },
+    {
+      "name": "Religious Studies",
+      "fields": ["humanities"]
+    },
+    {
+      "name": "Russian Studies",
+      "fields": ["humanities"]
+    },
+    {
+      "name": "Sociology",
+      "fields": ["social-sciences"]
+    },
+    {
+      "name": "Theatre",
+      "fields": ["arts"]
+    },
+    {
+      "name": "Women's and Gender Studies",
+      "fields": ["humanities", "social-sciences"]
+    },
+    {
+      "name": "World Politics",
+      "fields": ["social-sciences"]
+    }
+  ]
+}

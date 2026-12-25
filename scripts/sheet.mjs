@@ -53,7 +53,7 @@ const COLS = [
     }); } },
   { h: 'Our purpose labels', w: 26, get: a => a.purpose_tags.join(', '), set: (a, v) => { a.purpose_tags = [].concat(manyOf(v, TAGS)); } },
   { h: 'Description', w: 60, f: 'description', get: a => a.description, set: (a, v) => { a.description = v; } },
-  { h: 'Official website', w: 34, f: 'official_url', get: a => a.official_url || '', set: (a, v) => { a.official_url = url(v); } },
+  { h: 'Official website', w: 34, f: 'official_url', get: a => a.official_url || '', set: (a, v) => { a.official_url = url(v); delete a.link_problem; } },
   { h: 'Hamilton page', w: 34, f: 'hamilton_url', get: a => a.hamilton_url || '', set: (a, v) => { a.hamilton_url = url(v); } },
   { h: 'Wording this came from', w: 70, lock: 1, get: a => [['Class year', a.class_years], ['Citizenship', a.citizenship], ['GPA', a.gpa], ['Fields', a.fields_of_study], ...a.other_requirements.map(r => ['Requirement', r])].filter(([, o]) => o.sources?.length).map(([l, o]) => `${l}: ${o.sources.map(s => `"${s.text}"`).join(' / ')}`).join('\n') },
 ];

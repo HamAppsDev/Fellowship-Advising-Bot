@@ -1,0 +1,110 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { siteData } from '../scripts/site-data.mjs';
+import { evaluate, matchAll, emptyProfile, classesAt, gradYearOptions, timing, deadlineMoment } from '../site/match.js';
+import { makeIcs, shortlistText, calendarEvents, longDate } from '../site/format.js';
+
+const { awards, concentrations, meta } = siteData();
+const NOW = new Date('2026-12-25T17:00:00Z');
+const get = id => awards.find(a => a.id === id);
+const P = o => ({ ...emptyProfile(), ...o });
+const run = (id, o, now = NOW) => evaluate(get(id), P(o), { now, concentrations });
+const at = s => new Date(s);
+
+test('Eastern deadlines, including daylight saving time', () => {
+  assert.equal(deadlineMoment('2027-02-17T12:00').toISOString(), '2027-02-17T17:00:00.000Z');
+  assert.equal(deadlineMoment('2026-07-01T12:00').toISOString(), '2026-07-01T16:00:00.000Z');
+  assert.equal(deadlineMoment('2027-03-14T12:00').toISOString(), '2027-03-14T16:00:00.000Z');
+  assert.equal(deadlineMoment('2027-10-15').toISOString(), '2027-10-16T03:59:00.000Z');
+  assert.equal(longDate('2027-02-17T12:00'), 'Wednesday, February 17, 2027 at noon Eastern');
+});
+
+test('a noon deadline is open until noon Eastern and passed after', () => {
+  assert.equal(timing(get('projects-for-peace'), at('2027-01-06T16:59:00Z')).state, 'upcoming');
+  assert.equal(timing(get('projects-for-peace'), at('2027-01-06T17:01:00Z')).state, 'passed');
+  assert.equal(timing(get('udall'), at('2027-02-03T17:01:00Z')).state, 'late'); // full application still open
+  assert.equal(timing(get('udall'), at('2027-02-17T17:01:00Z')).state, 'passed');
+});
+
+test('class year follows graduation year and today', () => {
+  assert.deepEqual([2027, 2028, 2029, 2030].map(y => classesAt(y, NOW)[0]), ['senior', 'junior', 'sophomore', 'first-year']);
+  assert.deepEqual(classesAt(2028, at('2027-07-01T16:00:00Z')), ['senior']);
+  assert.deepEqual(classesAt(2027, at('2027-07-01T16:00:00Z')), ['senior', 'recent-graduate']);
+  assert.deepEqual(classesAt(2026, NOW), ['senior', 'recent-graduate']);
+  assert.deepEqual(gradYearOptions(NOW).map(o => o.value), [2026, 2027, 2028, 2029, 2030]);
+  assert.deepEqual(gradYearOptions(at('2027-02-01T17:00:00Z')).map(o => o.value), [2027, 2028, 2029, 2030]);
+});
+
+test('passed awards are judged for the next round', () => {
+  assert.equal(run('watson', { gradYear: 2028, citizenship: ['us'] }).group, 'fit'); // junior now, senior next September
+  assert.equal(run('truman', { gradYear: 2028, citizenship: ['us'] }).group, 'unlikely'); // junior now, but this year's date has passed
+  assert.equal(run('truman', { gradYear: 2029, citizenship: ['us'] }).group, 'fit');
+  assert.equal(run('fulbright-us-student', { gradYear: 2027, citizenship: ['us'], concentrations: ['History'] }).group, 'fit'); // as a recent graduate
+  assert.equal(run('marshall', { gradYear: 2029, citizenship: ['us'], gpa: 'high' }).later, true);
+});
+
+test('skipped answers and unknown rules never rule an award out', () => {
+  assert.equal(matchAll(awards, emptyProfile(), { now: NOW, concentrations }).filter(r => r.group === 'unlikely').length, 0);
+  for (const a of awards) for (const gradYear of [2026, 2027, 2028, 2029, 2030, 'graduated']) for (const c of ['us', 'pr', 'other']) for (const conc of ['History', 'Physics']) {
+    const r = evaluate(a, P({ gradYear, citizenship: [c], concentrations: [conc], gpa: 'low' }), { now: NOW, concentrations }), topics = r.blockers.map(b => b.topic);
+    if (a.class_years.value === 'unknown') assert.ok(!topics.includes('class'), a.id);
+    if (a.gpa.status === 'unknown') assert.ok(!topics.includes('gpa'), a.id);
+    if (a.fields_of_study.value === 'unknown') assert.ok(!topics.includes('field'), a.id);
+    const key = { us: 'us_citizen', pr: 'us_permanent_resident', other: 'other_citizen' }[c];
+    assert.equal(topics.includes('citizenship'), a.citizenship[key] === 'no', `${a.id} ${c}`);
+    if (r.group === 'fit') assert.ok(a.class_years.value !== 'unknown' && a.citizenship.status !== 'unknown', a.id);
+  }
+});
+
+test('adding a citizenship never makes a result worse', () => {
+  const rank = { unlikely: 0, check: 1, fit: 2 };
+  for (const a of awards) for (const [x, y] of [['us', 'other'], ['pr', 'other'], ['us', 'pr']]) {
+    const g = c => rank[evaluate(a, P({ gradYear: 2027, citizenship: c }), { now: NOW, concentrations }).group];
+    assert.ok(g([x, y]) >= Math.max(g([x]), g([y])), a.id);
+  }
+  assert.equal(run('american-scandinavian-foundation', { gradYear: 2027, citizenship: ['us', 'other'] }).group, 'check');
+});
+
+test('GPA cutoffs', () => {
+  const us = { gradYear: 2028, citizenship: ['us'] }, topic = (id, gpa) => ['why', 'confirm', 'blockers'].find(k => run(id, { ...us, gpa })[k].some(c => c.topic === 'gpa'));
+  assert.deepEqual(['high', 'mid', 'low', null].map(g => topic('marshall', g)), ['why', 'confirm', 'confirm', 'confirm']); // "A-" is our conversion
+  assert.deepEqual(['high', 'mid', 'low'].map(g => topic('st-andrews-society', g)), ['why', 'why', 'confirm']);
+  assert.deepEqual(['high', 'mid', 'low'].map(g => topic('uncf-merck', g)), ['why', 'why', 'blockers']); // 3.3 is printed as a number
+});
+
+test('concentration rules out an award only when the source says concentration', () => {
+  const g = c => run('goldwater', { concentrations: [c] }).blockers.length;
+  assert.deepEqual(['Philosophy', 'Biology', 'Computer Science', 'Interdisciplinary Concentration', 'Undecided'].map(g), [1, 0, 0, 0, 0]);
+  assert.equal(run('beinecke', { gradYear: 2028, citizenship: ['us'], concentrations: ['Physics'] }).group, 'check');
+});
+
+test('sensitive requirements are notes for the student, not questions', () => {
+  assert.ok(run('gilman', { gradYear: 2029, citizenship: ['us'] }).confirm.some(c => c.text === 'Check privately: Requires a Pell Grant.'));
+  for (const a of awards) if (a.other_requirements.some(r => r.private_check && r.kind === 'requirement')) assert.notEqual(run(a.id, { gradYear: 2028, citizenship: ['us'], gpa: 'high' }).group, 'fit', a.id);
+});
+
+test('calendar file has only listed, upcoming dates in the right zone', () => {
+  const ics = makeIcs(awards, NOW), flat = ics.replace(/\r\n /g, '');
+  assert.equal(calendarEvents(awards, NOW).length, 5);
+  assert.equal((flat.match(/BEGIN:VEVENT/g) || []).length, 5);
+  assert.deepEqual(flat.match(/DTSTART:\S+/g).sort(), ['DTSTART:20270106T170000Z', 'DTSTART:20270203T170000Z', 'DTSTART:20270217T170000Z', 'DTSTART:20270217T170000Z', 'DTSTART:20270303T170000Z']);
+  assert.ok(ics.split('\r\n').every(l => Buffer.byteLength(l) <= 75));
+  assert.match(flat, /not the final application deadline/);
+});
+
+test('GPA and citizenship stay out of the shortlist unless added', () => {
+  const rows = p => awards.map(a => evaluate(a, p, { now: NOW, concentrations }));
+  const base = { gradYear: 2028, concentrations: ['Biology'] };
+  const text = (p, inc) => shortlistText(rows(P({ ...base, ...p })), P({ ...base, ...p }), inc, meta, NOW);
+  const off = { gpa: false, citizenship: false };
+  assert.doesNotMatch(text({ gpa: 'low', citizenship: ['pr'] }, off), /Your range|GPA: Below|Citizenship: U\.S\. perm/);
+  assert.match(text({ gpa: 'low', citizenship: ['pr'] }, { gpa: true, citizenship: true }), /GPA: Below 3\.3[\s\S]*Citizenship: U\.S\. permanent resident/);
+});
+
+test('a second campus date that has gone by is marked as passed', () => {
+  const text = now => shortlistText([run('goldwater', {}, now)], P({}), {}, meta, now);
+  assert.match(text(NOW), /Full campus application: Wednesday, December 2, 2026 at noon Eastern \(passed\)/);
+  assert.match(text(at('2026-11-25T17:00:00Z')), /December 2, 2026 at noon Eastern\r\n/);
+});
+
+test('public data leaves out internal review questions', () => assert.doesNotMatch(JSON.stringify(siteData()), /review_notes|melissa_edits/));

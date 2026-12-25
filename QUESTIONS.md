@@ -60,3 +60,20 @@ This file is re-read at the start of every phase.
 - **Blocks:** Phase 2
 - **Default:** show both, clearly labeled, and use the intent date for sorting.
 - **Answer:**
+
+---
+
+*Added at the end of Phase 2 (2026-12-25):*
+
+## 11. When Hamilton's page doesn't state a minimum GPA or a field, may an award still be "Looks like a fit"?
+- **Why:** the pages give no GPA rule for 73 of 77 awards. If that alone meant "Worth checking", almost nothing would ever be a fit.
+- **Blocks:** launch
+- **Default:** yes, with a note on the award to check the official site. An unstated class year or citizenship rule still means "Worth checking".
+- **Answer:**
+
+## 12. Are our field groups for each concentration right?
+- **Why:** they are our own rough grouping in `data/concentrations.json`. They can rule out only two awards, Goldwater and UNCF-Merck.
+- **For:** Melissa
+- **Blocks:** launch
+- **Default:** use them.
+- **Answer:**

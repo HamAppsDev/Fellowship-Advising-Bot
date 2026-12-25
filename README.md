@@ -6,15 +6,24 @@ An unofficial student project by HamApps, made at the request of the Director of
 
 ## Where things stand
 
-There is no website yet. So far the project holds the award data and the tools to check and correct it.
+The site runs on your own computer. It is not online, and the award data is still a draft.
 
 | Phase | What it covers | Status |
 |---|---|---|
-| 1 | Award data | Drafted, waiting for review |
-| 2 | Browse, questionnaire and shortlist | Not started |
+| 1 | Award data | Drafted, waiting for Melissa's review |
+| 2 | Browse, questionnaire and shortlist | Built, waiting for review |
 | 3 | Optional AI help | Not started |
 | 4 | Accuracy check | Not started |
 | 5 | Privacy, accessibility and launch | Not started |
+
+## See the site
+
+```
+npm install
+npm start
+```
+
+Then open <http://localhost:4173>. Only your computer can reach it. Press Ctrl+C in the terminal to stop it. After changing a file, refresh the page.
 
 ## Start here
 
@@ -28,15 +37,19 @@ There is no website yet. So far the project holds the award data and the tools t
 ## What's in each folder
 
 ```
+site/       The website. match.js holds the matching rules, format.js the dates,
+            calendar file and shortlist text, and app.js draws the pages.
 data/       awards.json is the master copy. The spreadsheet is made from it.
-scripts/    Tools that collect, check, export and import the data.
-tests/      Automatic tests for the data and the spreadsheet import.
+            concentrations.json lists Hamilton's concentrations and our field groups.
+scripts/    Tools that collect, check, export and import the data, and run the site.
+tests/      Automatic tests for the data, matching rules, privacy and accessibility.
+dist/       The finished site for hosting. Not in Git; made by "npm run build".
 cache/      Saved copies of Hamilton's pages. Not in Git; made by "npm run fetch".
 ```
 
-## Set up
+## Set up everything
 
-You need [Node.js](https://nodejs.org) 20 or later. In this folder, run:
+You need [Node.js](https://nodejs.org) 20 or later, and Edge or Chrome for the site tests. In this folder, run:
 
 ```
 npm install
@@ -51,8 +64,10 @@ npm test
 
 | Command | What it does |
 |---|---|
+| `npm start` | Runs the site on your computer |
+| `npm run build` | Checks the data, then writes the finished site to `dist/`. It publishes nothing |
 | `npm run check` | Checks that values are allowed, quotes appear on Hamilton's pages, and the data matches the list page |
-| `npm test` | Runs that check plus the spreadsheet tests |
+| `npm test` | Runs every test: data, spreadsheet, matching rules, and the site in a real browser |
 | `npm run gaps` | Rewrites `gaps-report.md` from the data. Run `npm run links` first on a new computer |
 | `npm run links` | Tests whether links to outside sites open |
 | `npm run sheet:export` | Makes a new review spreadsheet. **This replaces the existing one** |
@@ -95,6 +110,7 @@ If anything in the file is invalid, the import lists the problems and saves noth
 - **`campus-intent-to-apply`** is an early campus step, not the final application deadline.
 - **`sources`** holds the exact wording behind a value and the page it came from.
 - **`private_check`** marks topics the tool must never ask about, such as Pell Grants or ancestry.
+- **`plan`** marks a requirement about what a student intends to do. A requirement without it is a fact we don't ask about, so the award goes to "Worth checking".
 - **`purpose_tags`** are our own labels, not Hamilton's.
 - **`verified_by_melissa`** is false until she has checked that award.
 

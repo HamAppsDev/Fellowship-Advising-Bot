@@ -8,8 +8,12 @@
       "purpose_tags are HamApps' own labels, not Hamilton's.",
       "deadline holds only dates printed with a year. Dates without a year are in other_dates, for reference.",
       "private_check marks something the tool must never ask about; the student checks it privately.",
-      "Noon deadlines are treated as Eastern time."
-    ]
+      "Noon deadlines are treated as Eastern time.",
+      "plan marks a requirement about what the student intends to do. Requirements without it are facts we do not ask about, so the award goes to \"Worth checking\".",
+      "late_stage marks awards for students well into graduate school.",
+      "link_problem marks an outside link that did not lead to the right page when tested."
+    ],
+    "compass_url": "https://hamilton.starfishsolutions.com/starfish-ops/dl/instructor/serviceCatalog.html?bookmark=connection/22723/schedule"
   },
   "awards": [
     {
@@ -101,7 +105,8 @@
               "text": "plan to enter a research- or creative-focused master's or doctoral program in the arts, humanities, or social sciences",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/beinecke-memorial-scholarship"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -111,7 +116,8 @@
               "text": "The award does not support students who wish to earn professional degrees.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/beinecke-memorial-scholarship"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "preference",
@@ -208,7 +214,8 @@
               "text": "Applicants must finish the program abroad before graduation.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/boren-scholarship"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -218,7 +225,8 @@
               "text": "Recipients incur a service requirement",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/boren-scholarship"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "preference",
@@ -333,7 +341,8 @@
               "text": "Candidates must be graduating in December 2026 or May 2027.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/bristol-fellowship"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -343,7 +352,8 @@
               "text": "Fellows must remain outside the U.S. and other countries where they've spent more than four weeks.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/bristol-fellowship"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -464,7 +474,8 @@
               "text": "bachelor's degree holders",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/fulbright-grants"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -474,7 +485,8 @@
               "text": "Language proficiency may be required for some awards.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/fulbright-grants"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -491,7 +503,8 @@
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false
+      "verified_by_melissa": false,
+      "link_problem": true
     },
     {
       "id": "gaither",
@@ -558,7 +571,8 @@
               "text": "alums who have graduated from Hamilton within the previous year",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "preference",
@@ -682,7 +696,8 @@
               "text": "Applicants must intend to pursue careers involving STEM research in academia or industry.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/barry-m-goldwater-scholarship"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -692,7 +707,8 @@
               "text": "have excellent academic records",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/barry-m-goldwater-scholarship"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -1295,7 +1311,8 @@
               "text": "must present compelling reasons to study in Scotland",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/st-andrews-society-scholarship"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -1305,7 +1322,8 @@
               "text": "must have demonstrated commitment to an extracurricular activity",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/st-andrews-society-scholarship"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -1417,7 +1435,8 @@
               "text": "Twelve months outside the U.S. This is a full 12-month commitment.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/thomas-j-watson-fellowships"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -1427,7 +1446,8 @@
               "text": "The project may not include formal study in a foreign institution.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/thomas-j-watson-fellowships"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -1525,7 +1545,8 @@
               "text": "extensive record of public and community service",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/harry-s-truman-scholarship"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -1535,7 +1556,8 @@
               "text": "committed to careers in public service",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/harry-s-truman-scholarship"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -1961,7 +1983,8 @@
               "text": "supporting bibliographical inquiry as well as research in the history of the book trades and in publishing history",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -2037,7 +2060,8 @@
               "text": "wish to pursue a postgraduate degree (normally a one-year Master's degree) in either the United Kingdom or southern Africa",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -2121,7 +2145,8 @@
               "text": "postgraduate study in the United Kingdom",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -2198,7 +2223,8 @@
               "text": "impactful service projects abroad",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -2241,7 +2267,8 @@
             "text": "Late-stage graduate students",
             "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
           }
-        ]
+        ],
+        "late_stage": true
       },
       "citizenship": {
         "us_citizen": "unknown",
@@ -2270,7 +2297,7 @@
             "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
           }
         ],
-        "applies_to": "concentration"
+        "applies_to": "planned study"
       },
       "other_requirements": [],
       "purpose_tags": [
@@ -2346,7 +2373,8 @@
               "text": "postgraduate study or doctoral study at Commonwealth universities",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -2511,7 +2539,8 @@
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false
+      "verified_by_melissa": false,
+      "link_problem": true
     },
     {
       "id": "davis-putter",
@@ -2579,7 +2608,8 @@
               "text": "must be currently enrolled",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -2600,7 +2630,8 @@
               "text": "actively working for peace and justice on campus and/or in the community",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -2709,7 +2740,8 @@
               "text": "Students must be planning full-time, uninterrupted PhD study",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/computational-science-graduate-fellowship"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -3018,7 +3050,8 @@
               "text": "Not for those pursuing abstract or nonrepresentational art.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -3382,7 +3415,8 @@
               "text": "enrolled full-time",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -3639,7 +3673,8 @@
               "text": "gain admission to the University of Cambridge",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/gates-cambridge-scholarship"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -3649,7 +3684,8 @@
               "text": "hold, or expect to obtain a bachelors degree, with honors",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/gates-cambridge-scholarship"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "preference",
@@ -3824,7 +3860,8 @@
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false
+      "verified_by_melissa": false,
+      "link_problem": true
     },
     {
       "id": "gilman",
@@ -3918,7 +3955,8 @@
               "text": "Applicants must be applying to or been accepted for a program of study abroad eligible for credit by Hamilton College.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/benjamin-a-gilman-international-scholarship"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -3928,7 +3966,8 @@
               "text": "Applicants may not be applying for study in Cuba, nor in any other country which is currently under a Travel Warning",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/benjamin-a-gilman-international-scholarship"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "preference",
@@ -4089,7 +4128,8 @@
               "text": "master's, postgraduate diploma or PhD) in Ireland",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -4233,7 +4273,8 @@
               "text": "interested in the classical liberal/libertarian tradition",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -4248,7 +4289,8 @@
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false
+      "verified_by_melissa": false,
+      "link_problem": true
     },
     {
       "id": "iapa",
@@ -4340,7 +4382,8 @@
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false
+      "verified_by_melissa": false,
+      "link_problem": true
     },
     {
       "id": "idrf",
@@ -4373,7 +4416,8 @@
             "text": "PhD candidates",
             "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
           }
-        ]
+        ],
+        "late_stage": true
       },
       "citizenship": {
         "us_citizen": "unknown",
@@ -4400,7 +4444,7 @@
             "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
           }
         ],
-        "applies_to": "concentration"
+        "applies_to": "planned study"
       },
       "other_requirements": [],
       "purpose_tags": [
@@ -4507,7 +4551,8 @@
               "text": "Plan to attend their first graduate degree program",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/jack-kent-cooke-graduate-scholarship"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "preference",
@@ -4542,7 +4587,8 @@
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false
+      "verified_by_melissa": false,
+      "link_problem": true
     },
     {
       "id": "japan-imf",
@@ -4625,7 +4671,8 @@
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false
+      "verified_by_melissa": false,
+      "link_problem": true
     },
     {
       "id": "jet",
@@ -4765,7 +4812,8 @@
               "text": "applying to a master's degree program in a development-related topic",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -4943,7 +4991,8 @@
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false
+      "verified_by_melissa": false,
+      "link_problem": true
     },
     {
       "id": "levitt-social-innovation",
@@ -5004,7 +5053,8 @@
               "text": "projects implemented in Oneida or Herkimer Counties, N.Y.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -5159,7 +5209,7 @@
             "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
           }
         ],
-        "applies_to": "concentration"
+        "applies_to": "planned study"
       },
       "other_requirements": [
         {
@@ -5170,7 +5220,8 @@
               "text": "required to complete a salaried summer internship of 12 weeks or more",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -5186,7 +5237,8 @@
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false
+      "verified_by_melissa": false,
+      "link_problem": true
     },
     {
       "id": "ndseg",
@@ -5284,7 +5336,8 @@
               "text": "graduate study for a Ph.D. in science or engineering",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/dod-ndseg"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -5400,7 +5453,8 @@
               "text": "Students must submit GRE scores.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/nsf-fellowships"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -5410,7 +5464,8 @@
               "text": "Applicants must articulate clear and definite plans for their Ph.D. research and graduate study.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/nsf-fellowships"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "preference",
@@ -5441,7 +5496,8 @@
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false
+      "verified_by_melissa": false,
+      "link_problem": true
     },
     {
       "id": "overseas-research-students",
@@ -5519,7 +5575,8 @@
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false
+      "verified_by_melissa": false,
+      "link_problem": true
     },
     {
       "id": "rotary-peace",
@@ -5680,7 +5737,8 @@
               "text": "Interested students must apply directly through their home town Rotary clubs.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/rotary-international-fellowship"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -5775,7 +5833,8 @@
               "text": "pursue a public service project anywhere in the world (including the U.S.) during the year after graduation",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/samuel-huntington-public-service-award"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -5994,7 +6053,7 @@
             "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
           }
         ],
-        "applies_to": "concentration"
+        "applies_to": "planned study"
       },
       "other_requirements": [
         {
@@ -6089,7 +6148,8 @@
               "text": "pursuing graduate school in the U.S.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -6137,7 +6197,8 @@
             "text": "Doctoral candidates",
             "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
           }
-        ]
+        ],
+        "late_stage": true
       },
       "citizenship": {
         "us_citizen": "unknown",
@@ -6238,7 +6299,8 @@
               "text": "student films",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -6388,7 +6450,8 @@
               "text": "bachelor's degrees or higher",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -6583,7 +6646,8 @@
               "text": "Applicants must be enrolled as undergraduates in a college or university in the United States before and during the time they are studying abroad.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/us-japan-bridging-scholarships"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -6593,7 +6657,8 @@
               "text": "Students studying in Japan on summer programs are not eligible to apply.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/us-japan-bridging-scholarships"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "preference",
@@ -6745,7 +6810,8 @@
               "text": "Be committed to two 10-12 week summer internships at a Merck research facility",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/uncf-merck-undergraduate-science-research-scholarship"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -6777,7 +6843,8 @@
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false
+      "verified_by_melissa": false,
+      "link_problem": true
     },
     {
       "id": "us-south-pacific",
@@ -6924,7 +6991,8 @@
               "text": "qualified, motivated university graduates",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [
@@ -7000,7 +7068,8 @@
               "text": "an interest in cooperative security, conflict resolution, and disarmament",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         },
         {
           "kind": "requirement",
@@ -7010,7 +7079,8 @@
               "text": "Applicants are expected to work full-time with a non-profit organization.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
-          ]
+          ],
+          "plan": true
         }
       ],
       "purpose_tags": [

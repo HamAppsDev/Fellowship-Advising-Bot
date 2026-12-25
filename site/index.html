@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Find fellowships to ask about, with deadlines and next steps. An unofficial student project for Hamilton College students.">
+<title>Fellowship Finder</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header>
+<div class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#match">Fellowship Finder</a>
+    <nav aria-label="Main">
+      <a href="#match">Find my matches</a>
+      <a href="#browse">Browse all</a>
+      <a href="#shortlist">Shortlist <span id="count" class="count" hidden></span></a>
+    </nav>
+  </div>
+</div>
+<p class="disclaimer"><span class="wrap">An unofficial student project by HamApps, made at the request of the Director of Student Fellowships. Not an official Hamilton College website.</span></p>
+</header>
+<main id="main" tabindex="-1" class="wrap">
+  <p id="draft" class="draft" hidden></p>
+  <div id="view"><p>Loading awards…</p></div>
+  <noscript><p>This tool needs JavaScript. You can see every award on <a href="https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards">Hamilton's Award Opportunities page</a>.</p></noscript>
+</main>
+<div id="status" class="sr" role="status"></div>
+<footer class="wrap">
+  <p id="checked"></p>
+  <p>This tool adds to the fellowships office's website and advising. It can't tell you that you are definitely eligible.</p>
+</footer>
+</body>
+</html>
