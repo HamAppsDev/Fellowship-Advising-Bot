@@ -23,18 +23,18 @@ None of this changes settings that other HamApps projects use. It does set aside
 
 ## Steps
 
-**1. Work in one Region.** Use `us-east-1` for everything. Nova Lite and Nova Micro both run there directly, so requests are not passed to other Regions.
+**1. Work in one Region.** Use `us-east-2` for everything, because the HamApps AWS account blocks Bedrock in `us-east-1`. Nova Lite runs there directly, so requests are not passed to other Regions. Nova Micro does not: in `us-east-2` it only works through cross-Region routing, which this tool does not allow.
 
 **2. Create the project with data retention set to `none`:**
 
 ```
-aws bedrock create-project --name fellowship-finder --data-retention mode=none --region us-east-1
+aws bedrock create-project --name fellowship-finder --data-retention mode=none --region us-east-2
 ```
 
 Keep the ID it returns, which starts with `proj_`. Check the setting. It must say `none`, because `inherit` is not enough:
 
 ```
-aws bedrock get-project --project-identifier proj_XXXX --region us-east-1
+aws bedrock get-project --project-identifier proj_XXXX --region us-east-2
 ```
 
 **3. Run the pre-launch check.** It reads the settings, then sends one harmless test question. It changes nothing.
@@ -51,12 +51,12 @@ If it says the model does not work under `none`, stop. Do not loosen the setting
 node scripts/ai-preflight.mjs proj_XXXX --usage
 ```
 
-**4. Deploy with the AI still off.** Replace the capitalized parts. The bucket is any private S3 bucket you own in `us-east-1`; it holds only the code.
+**4. Deploy with the AI still off.** Replace the capitalized parts. The bucket is any private S3 bucket you own in `us-east-2`; it holds only the code.
 
 ```
 npm run build:server
-aws cloudformation package --template-file infra/template.yaml --s3-bucket YOUR-BUCKET --output-template-file build/packaged.yaml --region us-east-1
-aws cloudformation deploy --template-file build/packaged.yaml --stack-name fellowship-finder-ai --capabilities CAPABILITY_IAM --region us-east-1 --parameter-overrides BedrockProjectId=proj_XXXX MonthlyLimitUsd=DOLLARS AlertEmail=YOU@EXAMPLE.COM SiteOrigin=https://hamapps.dev AiEnabled=false
+aws cloudformation package --template-file infra/template.yaml --s3-bucket YOUR-BUCKET --output-template-file build/packaged.yaml --region us-east-2
+aws cloudformation deploy --template-file build/packaged.yaml --stack-name fellowship-finder-ai --capabilities CAPABILITY_IAM --region us-east-2 --parameter-overrides BedrockProjectId=proj_XXXX MonthlyLimitUsd=DOLLARS AlertEmail=YOU@EXAMPLE.COM SiteOrigin=https://hamapps.dev AiEnabled=false
 ```
 
 **5. Switch it on**, once the accuracy check has passed. Run the deploy command again with `AiEnabled=true`. Then rebuild the site with the `FunctionUrl` shown in the stack's outputs. In PowerShell:
@@ -74,7 +74,7 @@ $env:AI_ENDPOINT = "https://THE-FUNCTION-URL/"; npm run build
   - The usage counts cannot be read.
   - AWS billing reaches the monthly limit. This is a backup, because billing data can be hours late. It counts all Bedrock spending in the account, including other projects.
 
-The counts cover all use of Nova Lite in the account in `us-east-1`. If another HamApps project uses the same model there, this tool's AI will stop sooner.
+The counts cover all use of Nova Lite in the account in `us-east-2`. If another HamApps project uses the same model there, this tool's AI will stop sooner.
 
 If the billing backup triggers, detach the `StopPolicy` from the function's role to allow the AI again.
 

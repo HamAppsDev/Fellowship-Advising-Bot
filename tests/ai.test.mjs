@@ -62,10 +62,10 @@ test('AI is off unless retention is "none" and logging is off', async () => {
 });
 
 test('every request to Amazon names our project, the exact model and one Region', async () => {
-  const sent = [], client = new BedrockRuntimeClient({ region: 'us-east-1', credentials: { accessKeyId: 'test', secretAccessKey: 'test' }, maxAttempts: 1, requestHandler: { handle: async r => { sent.push(r); throw new Error('stop'); } } });
+  const sent = [], client = new BedrockRuntimeClient({ region: 'us-east-2', credentials: { accessKeyId: 'test', secretAccessKey: 'test' }, maxAttempts: 1, requestHandler: { handle: async r => { sent.push(r); throw new Error('stop'); } } });
   await assert.rejects(bedrockModel({ modelId: MODELS['nova-lite'].id, projectId: 'proj_test123', client })(goalsPrompt('hello')));
   const body = JSON.parse(typeof sent[0].body === 'string' ? sent[0].body : Buffer.from(sent[0].body).toString());
-  assert.equal(body.projectIdentifier, 'proj_test123'); assert.equal(sent[0].hostname, 'bedrock-runtime.us-east-1.amazonaws.com'); assert.match(decodeURIComponent(sent[0].path), /\/model\/amazon\.nova-lite-v1:0\/converse$/);
+  assert.equal(body.projectIdentifier, 'proj_test123'); assert.equal(sent[0].hostname, 'bedrock-runtime.us-east-2.amazonaws.com'); assert.match(decodeURIComponent(sent[0].path), /\/model\/amazon\.nova-lite-v1:0\/converse$/);
   assert.equal(sent.length, 1);
   for (const p of [undefined, '', 'default']) assert.throws(() => bedrockModel({ modelId: 'x', projectId: p, client }));
   assert.throws(() => chooseModel('us.amazon.nova-lite-v1:0'));

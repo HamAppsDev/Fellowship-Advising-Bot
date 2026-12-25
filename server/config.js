@@ -1,8 +1,9 @@
 // One place to change the model, its price and the limits.
-// Prices: AWS price list for us-east-1, published 2026-12-23, in millionths of a dollar per 1,000 tokens.
-export const REGION = 'us-east-1'; // one Region only: no cross-Region routing
+// Prices: AWS price list for us-east-2, published 2026-12-23, in millionths of a dollar per 1,000 tokens.
+export const REGION = 'us-east-2'; // one Region only: no cross-Region routing
 export const MODELS = {
   'nova-lite': { id: 'amazon.nova-lite-v1:0', input: 60, output: 240 },
+  // Not usable in us-east-2: AWS only offers it there through cross-Region routing.
   'nova-micro': { id: 'amazon.nova-micro-v1:0', input: 35, output: 140 },
 };
 export const DEFAULT_MODEL = 'nova-lite';

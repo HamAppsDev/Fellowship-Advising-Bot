@@ -32,8 +32,8 @@ Parameters:
 Rules:
   OneRegion:
     Assertions:
-      - Assert: !Equals [!Ref "AWS::Region", us-east-1]
-        AssertDescription: Deploy in us-east-1. The code and the retention check are for that Region only.
+      - Assert: !Equals [!Ref "AWS::Region", us-east-2]
+        AssertDescription: Deploy in us-east-2. The code and the retention check are for that Region only.
 
 Resources:
   Role:
