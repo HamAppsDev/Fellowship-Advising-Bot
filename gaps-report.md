@@ -1,8 +1,8 @@
 # Award data: gaps and questions
 
-For Melissa Welshans. Based on the Award Opportunities page and the Hamilton pages it links to, read on 2026-12-25.
+For Melissa Welshans. Based on the Award Opportunities page, the Hamilton pages it links to and the International Summer Research Fellowship page, first read on 2026-12-25.
 
-We read 77 awards: 15 listed as needing campus nomination and 62 listed as not. Where a page was silent we recorded "unknown" and did not look elsewhere.
+We read 78 awards, 77 of them on the list: 15 listed as needing campus nomination and 62 listed as not. Where a page was silent we recorded "unknown" and did not look elsewhere.
 
 You can answer in the spreadsheet `awards-for-review.xlsx`, which has these questions next to each award. If time is short, start with sections 1 and 2.
 
@@ -10,6 +10,7 @@ You can answer in the spreadsheet `awards-for-review.xlsx`, which has these ques
 
 - **Projects for Peace:** This award has the nearest deadline (1/6/27) but no Hamilton detail page, and the list does not state citizenship or other requirements. Please check it first.
 - **Udall Scholarship:** The list gives an intent-to-apply date of 2/3/27 and the award page gives a campus deadline of February 17, 2027. We read these as two separate steps. Is that right?
+- **International Summer Research Fellowship (ISRF):** This award is not on the Award Opportunities list, so we added it from its own page. We read "completed their second year" and "not graduate before December 2027" as current sophomores and juniors. Is that right?
 - **Beinecke Memorial Scholarship:** The list gives an intent-to-apply date of 2/17/27 and the award page gives a campus deadline of March 3, 2027. We read these as two separate steps. Is that right?
 - **DOE Computational Science Graduate Fellowship:** The page says "Postmarked by January 10" with no year. If still true, that is about two weeks away. Is it current?
 - **Jack Kent Cooke Graduate Scholarship Program:** The eligibility text is for 2024-25 graduates starting graduate school in fall 2025, and the deadline is "Early January" with no year. Is the award still offered on this schedule?
@@ -58,16 +59,20 @@ Small wording points:
 
 We could not test these links because the site blocked or dropped our automatic check. They may work normally in a browser:
 
-- https://www.adb.org/site/careers/japan-scholarship-program/main (Asian Development Bank (ADB) - Japan Scholarship Program)
 - https://www.elizabethgreenshieldsfoundation.org/ (Elizabeth Greenshields Foundation Grant for Artists)
-- https://exchanges.state.gov/non-us/program/global-undergraduate-exchange-program-global-ugrad (Eurasian Undergraduate Exchange Program (UGRAD))
+- https://erefdn.org/scholarship-program/ (Environmental Research and Education Foundation)
+- https://www.daad.org/en/find-funding/undergraduate-opportunities/ (DAAD Annual Grants)
 - https://www.explorers.org/grants/ (Exploration Fund of the Explorers Club)
+- https://exchanges.state.gov/non-us/program/global-undergraduate-exchange-program-global-ugrad (Eurasian Undergraduate Exchange Program (UGRAD))
+- https://www.ssrc.org/programs/idrf/international-dissertation-research-fellowship/ (International Dissertation Field Research Fellowships)
 - https://www.rotary.org/en/our-programs/peace-fellowships (Rotary Peace Scholarships)
 - https://www.si.edu/ofi (Smithsonian Fellowships)
-- https://pg.usembassy.gov/ussp-scholarship-program/ (United States–South Pacific Scholarship Program)
 - https://standrewsny.org/page/Scholarship (visit the Saint Andrew’s Society Scholarship website)
 - https://travel.state.gov/content/passports/en/alertswarnings.html (Travel Warnings)
 - https://www.rotary.org/get-involved/our-programs/rotary-fellowships (Rotary Fellowships)
+- http://www.daad.org/ (DAAD German Academic Exchange Service website)
+- https://docs.google.com/forms/d/e/1FAIpQLSfS4nVvxsZL-BNIAsXiubPQm21gr53s_BSVqz-uooEgH5z3tg/viewform (Project Risk Assessment Form)
+- https://docs.google.com/forms/d/e/1FAIpQLSeCuiB-Kmo0R7QCdPysvRRZ-G0sUBCiBWC-dNuyzRrgoQg5aA/viewform?usp=dialog (preliminary form)
 
 ## 4. Pages that look out of date
 
@@ -84,7 +89,7 @@ We could not test these links because the site blocked or dropped our automatic 
 - **Bristol Fellowship:** The list says intent to apply is due 9/16/26 and the award page says "Early October". Is early October the full application deadline?
 - **St. Andrew's Society Scholarship:** The page requires a "solid B average". Is 3.0 the right number?
 - **Truman Scholarship:** The award page gives only "February". Is that the national deadline, and when is the full campus application due?
-- **Goldwater Scholarship:** Neither page states a citizenship requirement. Is there one?
+- **Goldwater Scholarship:** From our December meeting we recorded: U.S. citizens, at least a 3.0 GPA, and two to four semesters of research as a plus. Is that right, and can U.S. permanent residents apply?
 - **Goldwater Scholarship:** Do computer science, neuroscience, or similar majors count as "mathematics or the natural sciences"?
 - **Critical Language Scholarship (CLS):** Does "U.S. undergraduate and graduate students" mean U.S. citizens only?
 - **Fulbright Canada-Mitacs Globalink Research Internship:** Does "U.S. Students" mean U.S. citizens only?
@@ -119,13 +124,12 @@ We could not test these links because the site blocked or dropped our automatic 
 
 ## 7. Missing eligibility
 
-Of 77 awards, Hamilton's pages do not state: class year for 11, citizenship for 36, field of study for 50, and minimum GPA for 73. The tool will tell students to check these and will not assume there is no restriction. GPA is left out of the table because it is missing almost everywhere.
+Of 78 awards, Hamilton's pages do not state: class year for 11, citizenship for 35, field of study for 50, and minimum GPA for 73. The tool will tell students to check these and will not assume there is no restriction. GPA is left out of the table because it is missing almost everywhere.
 
 | Award | Class year | Citizenship | Field of study |
 |---|---|---|---|
 | Boren Awards | stated | stated | **missing** |
 | Gaither Junior Fellows Program | stated | **missing** | **missing** |
-| Goldwater Scholarship | stated | **missing** | stated |
 | McCall-MacBain | stated | **missing** | **missing** |
 | Projects for Peace | stated | **missing** | **missing** |
 | Rhodes Scholarship | stated | stated | **missing** |

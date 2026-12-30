@@ -35,7 +35,7 @@ export function checkData(data, { rows = listRows() } = {}) {
       }
     }
     const r = byName.get(a.name);
-    if (!r) { if (!edited('name') && !a.added_by_melissa) err('not on the list page'); continue; }
+    if (!r) { if (!edited('name') && !a.added_by_melissa && !a.off_list) err('not on the list page'); continue; }
     byName.delete(a.name);
     const same = (f, got, want) => { if (!edited(f) && got !== want) err(`${f} differs from list page: "${got}" / "${want}"`); };
     same('description', a.description, r.description);

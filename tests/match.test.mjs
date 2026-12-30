@@ -78,6 +78,19 @@ test('concentration rules out an award only when the source says concentration',
   assert.equal(run('beinecke', { gradYear: 2028, citizenship: ['us'], concentrations: ['Physics'] }).group, 'check');
 });
 
+test('summer research: rising juniors and seniors, any citizenship, two campus dates', () => {
+  const g = (gradYear, now) => run('isrf', { gradYear, citizenship: ['other'], concentrations: ['Music'] }, now);
+  assert.deepEqual([2028, 2029, 2030].map(y => g(y).group), ['fit', 'fit', 'unlikely']); assert.equal(g(2030).later, true);
+  assert.match(g(2027).blockers[0].text, /not graduate before December 2027/); // someone finishing that December can see the exact rule
+  assert.equal(timing(get('isrf'), at('2027-02-10T17:01:00Z')).state, 'late'); assert.equal(timing(get('isrf'), at('2027-02-22T17:01:00Z')).state, 'passed');
+});
+
+test('Goldwater follows what the fellowships office told us', () => {
+  const g = (citizenship, gpa) => run('goldwater', { gradYear: 2029, concentrations: ['Biology'], citizenship: [citizenship], gpa }).group;
+  assert.deepEqual([g('us', 'high'), g('pr', 'high'), g('other', 'high'), g('us', 'low')], ['fit', 'check', 'unlikely', 'check']); // "below 3.3" can still be above 3.0
+  assert.equal(run('goldwater', { gpa: 'mid' }).why.find(c => c.topic === 'gpa').text, 'GPA: 3.0 minimum. Your range meets it.');
+});
+
 test('sensitive requirements are notes for the student, not questions', () => {
   assert.ok(run('gilman', { gradYear: 2029, citizenship: ['us'] }).confirm.some(c => c.text === 'Check privately: Requires a Pell Grant.'));
   for (const a of awards) if (a.other_requirements.some(r => r.private_check && r.kind === 'requirement')) assert.notEqual(run(a.id, { gradYear: 2028, citizenship: ['us'], gpa: 'high' }).group, 'fit', a.id);
@@ -85,9 +98,9 @@ test('sensitive requirements are notes for the student, not questions', () => {
 
 test('calendar file has only listed, upcoming dates in the right zone', () => {
   const ics = makeIcs(awards, NOW), flat = ics.replace(/\r\n /g, '');
-  assert.equal(calendarEvents(awards, NOW).length, 5);
-  assert.equal((flat.match(/BEGIN:VEVENT/g) || []).length, 5);
-  assert.deepEqual(flat.match(/DTSTART:\S+/g).sort(), ['DTSTART:20270106T170000Z', 'DTSTART:20270203T170000Z', 'DTSTART:20270217T170000Z', 'DTSTART:20270217T170000Z', 'DTSTART:20270303T170000Z']);
+  assert.equal(calendarEvents(awards, NOW).length, 7);
+  assert.equal((flat.match(/BEGIN:VEVENT/g) || []).length, 7);
+  assert.deepEqual(flat.match(/DTSTART:\S+/g).sort(), ['DTSTART:20270106T170000Z', 'DTSTART:20270203T170000Z', 'DTSTART:20270210T170000Z', 'DTSTART:20270217T170000Z', 'DTSTART:20270217T170000Z', 'DTSTART:20270222T170000Z', 'DTSTART:20270303T170000Z']);
   assert.ok(ics.split('\r\n').every(l => Buffer.byteLength(l) <= 75));
   assert.match(flat, /not the final application deadline/);
 });

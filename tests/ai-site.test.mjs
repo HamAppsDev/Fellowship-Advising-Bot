@@ -49,6 +49,11 @@ test('answers come from the award data, with sources', async () => {
   assert.match(await askQ(page, 'Tell me about the Zanzibar Prize'), /couldn't match/);
 });
 
+test('the privacy page explains the AI when it is on', async () => {
+  const page = await open(); await page.locator('footer').getByRole('link', { name: /Privacy/ }).click(); await page.getByRole('heading', { level: 1, name: 'Where your answers go' }).waitFor();
+  const text = await page.locator('#view').innerText(); assert.match(text, /AI help is on/); assert.match(text, /never sent/); assert.doesNotMatch(text, /AI help is off/);
+});
+
 test('if the AI fails, says off, or returns junk, the rest of the site still works', async () => {
   const page = await open();
   for (const [status, body, want] of [[502, { error: 'failed' }, /didn't answer/], [503, { error: 'limit' }, /reached its limit/], [503, { error: 'off' }, /switched off/], [200, { tags: ['<b>hi</b>', 'wealth'] }, /no clear match/]]) {

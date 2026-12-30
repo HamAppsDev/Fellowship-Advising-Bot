@@ -1,6 +1,6 @@
 # Fellowship Finder
 
-A web tool to help Hamilton College students see which fellowships to consider and when to apply. A student answers a few questions, gets a shortlist, and takes it to a meeting with the Director of Student Fellowships.
+A web tool to help Hamilton College students see which fellowships to consider and when to apply. A student answers a few questions, sees which awards may fit and when they are due, saves a shortlist, and takes it to a meeting with the Director of Student Fellowships.
 
 An unofficial student project by HamApps, made at the request of the Director of Student Fellowships. Not an official Hamilton College website.
 
@@ -16,7 +16,7 @@ Every push to `main` updates the preview, usually within a few minutes. If a tes
 | 2 | Browse, questionnaire and shortlist | Built, waiting for review |
 | 3 | Optional AI help | Built and switched off. Never run with the real AI |
 | 4 | Accuracy check | Not started |
-| 5 | Privacy, accessibility and launch | Not started |
+| 5 | Privacy, accessibility and launch | Privacy page drafted, needs a named contact |
 
 ## See the site
 
@@ -127,6 +127,7 @@ If anything in the file is invalid, the import lists the problems and saves noth
 - **`private_check`** marks topics the tool must never ask about, such as Pell Grants or ancestry.
 - **`plan`** marks a requirement about what a student intends to do. A requirement without it is a fact we don't ask about, so the award goes to "Worth checking".
 - **`purpose_tags`** are our own labels, not Hamilton's.
+- **`off_list`** marks a Hamilton award that has its own page but is not on the Award Opportunities list. Its page is named in `scripts/lib.mjs`.
 - **`verified_by_melissa`** is false until the fellowships office has checked that award.
 
 ## Rules to keep
@@ -136,5 +137,5 @@ If anything in the file is invalid, the import lists the problems and saves noth
 - Decide eligibility with ordinary code, not AI.
 - The AI never writes text students see. It picks awards and topics, and our code shows the facts from the award data.
 - Send the AI only what a student types in an AI box. Never send questionnaire answers.
-- Store no student or visitor data.
+- Store no student or visitor data. If that, the hosting or the AI ever changes, update the privacy page (`privacyView` in `site/app.js`) first.
 - Don't launch until the fellowships office has checked the data and HamApps has approved it.

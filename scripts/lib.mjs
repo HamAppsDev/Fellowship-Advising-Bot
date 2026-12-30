@@ -8,7 +8,9 @@ export const CLASS_YEARS = ['any', 'first-year', 'sophomore', 'junior', 'senior'
 export const CITIZEN = ['yes', 'no', 'some', 'unclear', 'unknown'];
 export const FIELDS = ['any', 'arts', 'humanities', 'social-sciences', 'natural-sciences', 'mathematics', 'computer-science', 'engineering', 'environmental-studies', 'journalism', 'medicine-health', 'business-law'];
 export const TAGS = ['graduate-study', 'research', 'public-service', 'language-study', 'study-abroad', 'teaching-abroad', 'independent-project', 'work-experience', 'undergraduate-support', 'arts-and-writing'];
-export const DEADLINE_TYPES = ['campus-intent-to-apply', 'external', 'unknown'];
+export const DEADLINE_TYPES = ['campus-intent-to-apply', 'campus-preliminary-form', 'external', 'unknown'];
+// Hamilton awards with their own page that are not on the Award Opportunities list. Marked off_list in the data.
+export const EXTRA_PAGES = ['https://www.hamilton.edu/academics/centers/fellowships/new-hamilton-international-summer-research-funding/international-summer-research-fellowship'];
 
 export const norm = s => s.replace(/[\s\u00a0]+/g, ' ').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').trim();
 export const loadData = () => JSON.parse(fs.readFileSync(DATA, 'utf8'));

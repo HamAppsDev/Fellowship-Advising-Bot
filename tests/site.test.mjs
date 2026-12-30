@@ -54,10 +54,34 @@ test('clear button, results and shortlist work', async () => {
 
 test('filters and search', async () => {
   const page = await open(); await nav(page, 'Browse');
-  const total = async want => { await page.waitForFunction(w => document.querySelector('.total')?.textContent === w, `Showing ${want} of 77 awards.`); };
-  await total(77); await page.selectOption('#f-when', 'upcoming'); await total(3); await page.selectOption('#f-when', 'passed'); await total(12);
+  const total = async want => { await page.waitForFunction(w => document.querySelector('.total')?.textContent === w, `Showing ${want} of 78 awards.`); };
+  await total(78); await page.selectOption('#f-when', 'upcoming'); await total(4); await page.selectOption('#f-when', 'passed'); await total(12);
   assert.match(await page.locator('#list').innerText(), /Passed for this cycle: plan for next year/);
   await page.getByRole('button', { name: 'Clear filters' }).click(); await page.fill('#q', 'udall'); await total(1);
+  assert.deepEqual(page.problems, []);
+});
+
+// What the fellowships office asked for: a few questions, a shorter list, deadlines, nomination, then what to do next.
+test('a student goes from a few answers to a shortlist with deadlines and next steps', async () => {
+  const page = await open({ acceptDownloads: true });
+  await page.selectOption('#grad', '2029'); await page.selectOption('#conc1', 'Biology'); await page.getByLabel('Research').check(); await page.getByLabel('Citizen of another country').check();
+  await page.getByRole('button', { name: 'Show my matches' }).click(); await page.waitForSelector('#g-fit');
+  assert.match(await page.locator('.group.fit').innerText(), /International Summer Research Fellowship/);
+  const now = await page.locator('.now').innerText(); assert.match(now, /Book a meeting with Melissa Welshans/); assert.match(now, /campus nomination/);
+  assert.equal(await page.locator('.now').getByRole('link', { name: /Hamilton students have won/ }).getAttribute('href'), 'https://www.hamilton.edu/academics/centers/fellowships/recipients/home');
+  await page.getByRole('button', { name: 'Add to shortlist International Summer Research Fellowship' }).click(); await nav(page, 'Browse'); await page.getByRole('button', { name: 'Add to shortlist Beinecke' }).click(); await nav(page, 'Shortlist');
+  const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as text' }).click()]), text = fs.readFileSync(await d.path(), 'utf8');
+  assert.match(text, /No campus nomination\r\n   Preliminary form due on campus: Wednesday, February 10, 2027 at noon Eastern\r\n   Full campus application: Monday, February 22, 2027 at noon Eastern/);
+  assert.match(text, /Campus nomination required\r\n   Intent to apply due on campus: Wednesday, February 17, 2027/);
+  assert.deepEqual(page.problems, []);
+});
+
+test('the privacy page opens from the form and the footer, and keeps the answers', async () => {
+  const page = await open(); await page.selectOption('#grad', '2028');
+  await page.getByRole('link', { name: 'Where your answers go', exact: true }).click(); await page.getByRole('heading', { level: 1, name: 'Where your answers go' }).waitFor();
+  const text = await page.locator('#view').innerText(); assert.match(text, /None of it is sent anywhere/); assert.match(text, /AI help is off/); assert.match(text, /privacy contact has not been named/);
+  await nav(page, 'Find'); assert.equal(await page.inputValue('#grad'), '2028');
+  await page.locator('footer').getByRole('link', { name: /Privacy/ }).click(); await page.getByRole('heading', { level: 1, name: 'Where your answers go' }).waitFor();
   assert.deepEqual(page.problems, []);
 });
 
@@ -82,4 +106,5 @@ for (const [name, viewport] of [['desktop', { width: 1200, height: 900 }], ['sma
     await check('form'); await answer(page); await check('results');
     await page.locator('.save:visible').first().click(); await nav(page, 'Shortlist'); await page.waitForSelector('.picks'); await check('shortlist');
     await nav(page, 'Browse'); await page.waitForSelector('.total'); await check('browse');
+    await page.locator('footer').getByRole('link', { name: /Privacy/ }).click(); await page.getByRole('heading', { level: 1, name: 'Where your answers go' }).waitFor(); await check('privacy');
   });

@@ -3,7 +3,7 @@
 Fill in the blank "Answer:" lines whenever you can. Until then, the default applies.
 This file is re-read at the start of every phase.
 
-## 1. Which AWS services run hamapps.dev, and can Claude see its current setup and repository?
+## 1. Which AWS services run hamapps.dev, and can we see its current setup and repository?
 - **Blocks:** Phase 3
 - **Default:** plan a static site plus one small server function.
 - **Answer (2026-12-25):** AWS Lambda.
@@ -17,7 +17,7 @@ This file is re-read at the start of every phase.
 
 ## 3. Who is the privacy contact named on the site?
 - **Blocks:** launch
-- **Default:** leave a marked placeholder, and do not launch with it.
+- **Default:** leave a marked placeholder, and do not launch with it. The privacy page now shows one.
 - **Answer:**
 
 ## 4. Who maintains the tool after the current HamApps team graduates?
@@ -44,6 +44,7 @@ This file is re-read at the start of every phase.
 - **For:** Melissa
 - **Blocks:** launch
 - **Default:** use them, but a GPA below the number gives "Worth checking", never "Likely not a match", until confirmed.
+- **Found since:** Hamilton's Planning Ahead and FAQ pages say "the Marshall Scholarship requires a GPA of 3.7 or higher". St. Andrew's is still our own reading.
 - **Answer:**
 
 ## 8. May students choose more than one citizenship answer?
@@ -95,3 +96,21 @@ This file is re-read at the start of every phase.
 - **Blocks:** turning on AI
 - **Default:** 300.
 - **Answer (2026-12-25):** Not sure. Keeping 300 for now. The monthly limit is the main protection, and this number is easy to change.
+
+---
+
+*Added after the planning meeting (2026-12-30):*
+
+## 15. Can U.S. permanent residents apply for Goldwater, and are the details we noted right?
+- **Why:** Hamilton's pages give no citizenship or GPA rule. In the meeting we noted U.S. citizens, at least a 3.0 GPA, and two to four semesters of research as a plus.
+- **For:** Melissa
+- **Blocks:** launch
+- **Default:** use those details, and show permanent residents "Worth checking".
+- **Answer:**
+
+## 16. Should the International Summer Research Fellowship be included?
+- **Why:** it has its own page but is not on the Award Opportunities list. The preliminary form is due February 10, 2027.
+- **For:** Melissa
+- **Blocks:** launch
+- **Default:** include it, for current sophomores and juniors.
+- **Answer:**

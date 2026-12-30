@@ -15,9 +15,9 @@ const from = awards.filter(a => a.citizenship.note?.startsWith('The list says wh
 const missing = k => awards.filter(a => !known(a[k])).length;
 fs.writeFileSync('gaps-report.md', `# Award data: gaps and questions
 
-For Melissa Welshans. Based on the Award Opportunities page and the Hamilton pages it links to, read on ${meta.last_checked}.
+For Melissa Welshans. Based on the Award Opportunities page, the Hamilton pages it links to and the International Summer Research Fellowship page, first read on ${meta.last_checked}.
 
-We read ${awards.length} awards: ${awards.filter(a => a.nomination_required.sources[0].text === 'Campus Nomination Required').length} listed as needing campus nomination and ${awards.filter(a => a.nomination_required.sources[0].text !== 'Campus Nomination Required').length} listed as not. Where a page was silent we recorded "unknown" and did not look elsewhere.
+We read ${awards.length} awards, ${awards.filter(a => !a.off_list).length} of them on the list: ${awards.filter(a => a.nomination_required.sources[0].text === 'Campus Nomination Required').length} listed as needing campus nomination and ${awards.filter(a => !a.off_list && a.nomination_required.sources[0].text !== 'Campus Nomination Required').length} listed as not. Where a page was silent we recorded "unknown" and did not look elsewhere.
 
 You can answer in the spreadsheet \`awards-for-review.xlsx\`, which has these questions next to each award. If time is short, start with sections 1 and 2.
 

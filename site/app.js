@@ -2,11 +2,12 @@
 // Nothing here writes to cookies, storage or the address bar, and the only request is for data.json,
 // unless the AI help is switched on. ai.js then sends the text typed in an AI box, and nothing else.
 import { matchAll, evaluate, emptyProfile, gradYearOptions, timing, byDeadline, deadlineMoment, join, classText, citizenshipText, gpaText, fieldText, CLASS_LABEL, FIELD_LABEL, TAG_LABEL, GPA_LABEL } from './match.js';
-import { longDate, plainDate, datePieces, DEADLINE_LABEL, NOMINATION, looseDates, fixedDates, nextStep, calendarEvents, makeIcs, shortlistText, shortlistItem, profileLines } from './format.js';
+import { longDate, plainDate, datePieces, DEADLINE_LABEL, NOMINATION, looseDates, fixedDates, nextStep, isEarlyStep, calendarEvents, makeIcs, shortlistText, shortlistItem, profileLines } from './format.js';
 
 import { aiStatus, askAi, knownOnly, MAX_TEXT, TOPICS } from './ai.js';
 
 const LIST_PAGE = 'https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards';
+const RECIPIENTS_PAGE = 'https://www.hamilton.edu/academics/centers/fellowships/recipients/home';
 const NOMINATION_MEANS = 'Campus nomination means Hamilton has to put you forward, so you apply through the fellowships office first, with an earlier campus deadline.';
 let data, ai = { on: false }, profile = emptyProfile(), citizenshipSkipped = false, submitted = false;
 const shortlist = new Set(), include = { gpa: false, citizenship: false };
@@ -39,8 +40,8 @@ function deadlineLines(a, time) {
   const out = [];
   if (a.deadline) {
     const what = `${DEADLINE_LABEL[a.deadline_type]}: ${longDate(a.deadline)}`;
-    out.push(h('p', { class: 'when' }, time.state === 'upcoming' ? h('strong', {}, what) : [what, ' ', h('span', { class: 'tag past' }, time.state === 'late' ? 'Intent date passed' : 'Passed for this cycle: plan for next year')]));
-    if (a.deadline_type === 'campus-intent-to-apply' && time.state === 'upcoming') out.push(h('p', { class: 'small' }, 'This is an early step, not the final application deadline.'));
+    out.push(h('p', { class: 'when' }, time.state === 'upcoming' ? h('strong', {}, what) : [what, ' ', h('span', { class: 'tag past' }, time.state === 'late' ? 'First campus date passed' : 'Passed for this cycle: plan for next year')]));
+    if (isEarlyStep(a.deadline_type) && time.state === 'upcoming') out.push(h('p', { class: 'small' }, 'This is an early step, not the final application deadline.'));
   } else out.push(h('p', { class: 'when' }, 'Deadline: ', a.official_url ? ['check ', link(a.official_url, 'the official site', `for ${a.name}`)] : 'ask the fellowships office'));
   for (const d of fixedDates(a, new Date())) out.push(h('p', { class: 'small' }, time.state === 'late' ? h('strong', {}, d.text) : d.text));
   for (const d of looseDates(a)) out.push(h('p', { class: 'small' }, `${d.label}: Hamilton's page says “${d.text}” with no year. Check the official site.`));
@@ -197,8 +198,14 @@ function matchView() {
       h('button', { type: 'button', onclick: () => { profile = emptyProfile(); citizenshipSkipped = false; submitted = false; include.gpa = include.citizenship = false; render(); say('Your answers are cleared.'); } }, 'Clear my answers')));
   if (submitted) queueMicrotask(() => drawResults(results));
   return [h('h1', { tabindex: '-1' }, 'Find fellowships worth asking about'),
-    h('p', { class: 'lede' }, 'Five quick questions, and you can skip any of them. Your answers stay in this browser tab and disappear when you refresh or close it.'), form, results];
+    h('p', { class: 'lede' }, 'Five quick questions, and you can skip any of them. Your answers stay in this browser tab and disappear when you refresh or close it. ', h('a', { href: '#privacy' }, 'Where your answers go'), '.'), form, results];
 }
+// What to do once there is a list, in the order the fellowships office suggests.
+const whatNow = () => h('section', { class: 'now', 'aria-labelledby': 'now-title' }, h('h2', { id: 'now-title' }, 'What to do next'), h('ol', {},
+  h('li', {}, 'Add the awards you like to your ', h('a', { href: '#shortlist' }, 'shortlist'), '. It lists their deadlines, and you can print it or add the dates to your calendar.'),
+  h('li', {}, "Read each award's own page, then see ", link(RECIPIENTS_PAGE, 'which Hamilton students have won'), ' and what they did.'),
+  h('li', {}, link(data.meta.compass_url, 'Book a meeting with Melissa Welshans', 'in Compass'), ', Director of Student Fellowships, and bring your shortlist. For awards that need campus nomination, you have to go through the fellowships office.'),
+  h('li', {}, 'For awards that need no nomination, the Writing Center and your professors can help too.')));
 function drawResults(box) {
   const all = matchAll(data.awards, profile, ctx()), of = g => all.filter(r => r.group === g), fit = of('fit'), check = of('check'), no = of('unlikely');
   const later = no.filter(r => r.later), never = no.filter(r => !r.later), picked = profile.interests.length > 0;
@@ -211,7 +218,7 @@ function drawResults(box) {
   const group = (id, title, text, list, first) => h('section', { class: `group ${id}`, 'aria-labelledby': `g-${id}` }, h('h2', { id: `g-${id}` }, `${title} (${list.length})`), h('p', {}, text), list.length ? block(list, first) : h('p', {}, 'None with your current answers.'));
   box.replaceChildren(h('h2', { id: 'results-title', tabindex: '-1', class: 'results-title' }, 'Your results'),
     h('p', {}, `${plural(fit.length, 'award')} may fit, ${fit.length ? 'and ' : ''}${check.length} ${check.length === 1 ? 'is' : 'are'} worth checking. `, h('strong', {}, 'Confirm details with the official site or the fellowships office.'), ` Data last checked on ${plainDate(data.meta.last_checked)}.`),
-    h('p', {}, NOMINATION_MEANS), h('p', {}, 'Add awards to your ', h('a', { href: '#shortlist' }, 'shortlist'), ' to print them or bring them to a meeting.'),
+    h('p', {}, NOMINATION_MEANS), whatNow(),
     group('fit', 'Looks like a fit', 'Your answers match every requirement we could check. Read "You\'d also need" for the rest.', fit, 10),
     group('check', 'Worth checking', "Something is unknown, skipped or close to a cutoff. Don't rule these out yet.", check, 10),
     h('section', { class: 'group unlikely', 'aria-labelledby': 'g-unlikely' }, h('h2', { id: 'g-unlikely' }, `Likely not a match (${no.length})`),
@@ -300,8 +307,28 @@ function shortlistView() {
     h('fieldset', { class: 'plain' }, h('legend', {}, 'Left out unless you add them'), h('div', { class: 'choices' }, opt('gpa', 'Include my GPA range'), opt('citizenship', 'Include my citizenship')))), sheet];
 }
 
+// ---------- Privacy ----------
+// Every statement here has to stay true. Check it again if the hosting, the AI or the data handling changes.
+function privacyView() {
+  const part = (title, ...body) => [h('h2', {}, title), ...body];
+  return [h('h1', { tabindex: '-1' }, 'Where your answers go'),
+    h('p', { class: 'lede' }, "Your answers stay in this browser tab. They aren't sent to HamApps, Hamilton, the fellowships office or other students."),
+    ...part('Your answers and shortlist', h('ul', {},
+      h('li', {}, 'Your class year, concentration, interests, citizenship and GPA range are matched to awards by code running in your browser. None of it is sent anywhere.'),
+      h('li', {}, 'We never ask for your name, email or student ID, and you can skip any question, including GPA.'),
+      h('li', {}, 'Nothing is saved. Refreshing or closing the page clears your answers and your shortlist. There are no accounts, cookies or visitor tracking.'),
+      h('li', {}, 'If you print or download your shortlist, that copy is yours. Your GPA range and citizenship are left out unless you choose to add them.'))),
+    ...part('AI help', ai.on
+      ? h('ul', {}, h('li', {}, "AI help is on. If you type in an AI box, that text is sent to an AI model run by Amazon Web Services. Your answers to the questions above it are never sent."),
+        h('li', {}, "We don't save what you type, and the AI service is set not to keep it. Amazon's one stated exception is content its systems flag as possible child sexual abuse material."),
+        h('li', {}, 'Before sending, we remove what looks like an email address, phone number, ID number or GPA. That can miss things, so leave out personal details.'), h('li', {}, 'You never have to use it. Everything else works without it.'))
+      : h('p', {}, 'AI help is off, so nothing you type is sent to an AI.')),
+    ...part('Loading the site', h('p', {}, "The site is hosted on Amazon Web Services. Like any website, it receives your internet address in order to send you the page. We don't keep a log of visits. Links to Hamilton and award sites open those sites, which have their own privacy rules.")),
+    ...part('Questions', h('p', { class: 'draft' }, h('strong', {}, 'Draft. '), 'A privacy contact has not been named yet. One will be listed here before launch.'))];
+}
+
 // ---------- Pages ----------
-const VIEWS = { match: [matchView, 'Find my matches'], browse: [browseView, 'Browse all awards'], shortlist: [shortlistView, 'Your shortlist'] };
+const VIEWS = { match: [matchView, 'Find my matches'], browse: [browseView, 'Browse all awards'], shortlist: [shortlistView, 'Your shortlist'], privacy: [privacyView, 'Where your answers go'] };
 let current = null;
 function updateCount() { const c = $('#count'); c.hidden = !shortlist.size; c.replaceChildren(String(shortlist.size), h('span', { class: 'sr' }, ' saved')); }
 function render(focus) {
@@ -325,7 +352,7 @@ try {
   $('#checked').textContent = `Data last checked on ${plainDate(data.meta.last_checked)}.`;
   addEventListener('hashchange', () => route());
   route(true);
-  aiStatus().then(s => { ai = s; fillAi(); }); // the page never waits for this
+  aiStatus().then(s => { ai = s; if (current === 'privacy') render(); else fillAi(); }); // the page never waits for this
 } catch {
   $('#view').replaceChildren(h('p', {}, 'The award list could not load. Refresh the page, or use ', link(LIST_PAGE, "Hamilton's Award Opportunities page"), '.'));
 }

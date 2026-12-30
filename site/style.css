@@ -74,6 +74,7 @@ select, input[type=search] { font: inherit; color: inherit; background: #fff; bo
 .sources { font-size: .94rem; overflow-wrap: anywhere; }
 summary { cursor: pointer; font-weight: 600; color: var(--brand); padding: .5rem 0; }
 .fold > summary { border-top: 1px solid var(--line); padding: .8rem 0; }
+.now { background: var(--wash); border-radius: .5rem; padding: .9rem 1.1rem; margin: 1.25rem 0; max-width: 50rem; } .now h2 { font-size: 1.2rem; margin: 0; } .now ol { margin: .4rem 0 0; padding-left: 1.4rem; } .now li { margin: .3rem 0; }
 .results-title { font-size: 1.8rem; margin-top: 2.5rem; }
 .group > h2::before { content: ""; display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .55rem; background: #7c8a92; }
 .fit > h2::before { background: var(--good); } .check > h2::before { background: none; border: 3px solid var(--care); } .unlikely > h2::before { background: none; border: 2px dashed #7c8a92; }

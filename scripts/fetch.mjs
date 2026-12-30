@@ -3,6 +3,7 @@
 // To refresh, delete cache/ and run again.
 import fs from 'node:fs';
 import * as cheerio from 'cheerio';
+import { EXTRA_PAGES } from './lib.mjs';
 
 export const LIST_URL = 'https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards';
 const UA = 'Mozilla/5.0 (compatible; award-data-check/1.0)';
@@ -32,5 +33,5 @@ $('table.typography_table a').each((_, a) => {
   const u = new URL($(a).attr('href'), LIST_URL);
   if (u.hostname === 'www.hamilton.edu') urls.add(u.origin + u.pathname);
 });
-for (const u of urls) await get(u);
+for (const u of [...urls, ...EXTRA_PAGES]) await get(u);
 console.log(`${Object.keys(index).length} pages in cache`);

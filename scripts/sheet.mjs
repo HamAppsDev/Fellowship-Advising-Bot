@@ -1,7 +1,7 @@
 // Spreadsheet for Melissa. node scripts/sheet.mjs export | import <file.xlsx> [--save]
 // Import shows every change first and writes only with --save, and only if the result passes the checks.
 import ExcelJS from 'exceljs';
-import { CLASS_YEARS, CITIZEN, FIELDS, TAGS, loadData, saveData } from './lib.mjs';
+import { CLASS_YEARS, CITIZEN, FIELDS, TAGS, DEADLINE_TYPES, loadData, saveData } from './lib.mjs';
 import { checkData } from './check-data.mjs';
 export const FILE = 'data/awards-for-review.xlsx';
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
@@ -35,7 +35,7 @@ const COLS = [
   { h: 'Campus nomination needed?', w: 13, f: 'nomination_required', pick: ['yes', 'no', 'unclear'], get: a => a.nomination_required.value, set: (a, v) => { a.nomination_required = fixed(a.nomination_required, oneOf(v, ['yes', 'no', 'unclear'])); } },
   { h: 'Deadline date', w: 13, f: 'deadline', get: a => deadlineParts(a)[0] || '', set: (a, v) => setDeadline(a, v, deadlineParts(a)[1]) },
   { h: 'Deadline time (Eastern, 24-hour)', w: 13, f: 'deadline', get: a => deadlineParts(a)[1] || '', set: (a, v) => { if (!a.deadline) { if (v) throw new Error('add a deadline date too'); return; } setDeadline(a, deadlineParts(a)[0], v); } },
-  { h: 'What kind of deadline?', w: 22, f: 'deadline_type', pick: ['campus-intent-to-apply', 'external', 'unknown'], get: a => a.deadline_type, set: (a, v) => { a.deadline_type = oneOf(v, ['campus-intent-to-apply', 'external', 'unknown']); } },
+  { h: 'What kind of deadline?', w: 22, f: 'deadline_type', pick: DEADLINE_TYPES, get: a => a.deadline_type, set: (a, v) => { a.deadline_type = oneOf(v, DEADLINE_TYPES); } },
   { h: 'Other dates on Hamilton pages', w: 36, lock: 1, get: a => a.other_dates.map(d => `- ${d.type.replace(/-/g, ' ')}: ${d.date ? d.date.replace('T', ' ') + ', ' : ''}${d.text}`).join('\n') },
   { h: 'Class years', w: 22, f: 'class_years', get: a => [].concat(a.class_years.value).join(', '), set: (a, v) => { a.class_years = fixed(a.class_years, manyOf(v, CLASS_YEARS)); } },
   cit('U.S. citizens can apply?', 'us_citizen'), cit('U.S. permanent residents?', 'us_permanent_resident'), cit('Citizens of other countries?', 'other_citizen'),

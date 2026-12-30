@@ -11,7 +11,9 @@ export const longDate = s => {
 export const plainDate = s => fmt(deadlineMoment(s), { month: 'long', day: 'numeric', year: 'numeric' });
 export const datePieces = s => { const d = deadlineMoment(s); return { month: fmt(d, { month: 'short' }), day: fmt(d, { day: 'numeric' }), year: fmt(d, { year: 'numeric' }) }; };
 
-export const DEADLINE_LABEL = { 'campus-intent-to-apply': 'Intent to apply due on campus', external: 'Award deadline', unknown: 'Deadline' };
+export const DEADLINE_LABEL = { 'campus-intent-to-apply': 'Intent to apply due on campus', 'campus-preliminary-form': 'Preliminary form due on campus', external: 'Award deadline', unknown: 'Deadline' };
+// Early campus steps that come before the full application.
+export const isEarlyStep = type => type.startsWith('campus-') && type !== 'campus-application';
 export const DATE_LABEL = { 'campus-application': 'Full campus application', national: 'National deadline', external: 'Award deadline', unspecified: 'Deadline (type not stated)' };
 export const NOMINATION = { yes: 'Campus nomination required', no: 'No campus nomination', unclear: 'Nomination unclear' };
 
@@ -21,10 +23,11 @@ export const fixedDates = (a, now) => a.other_dates.filter(d => d.date).map(d =>
 
 export function nextStep(a, time) {
   const nom = a.nomination_required.value;
-  if (time.state === 'late') return `The intent-to-apply date has passed, but the full campus application is still open. Contact the Director of Student Fellowships right away.`;
-  if (nom === 'yes' && time.state === 'upcoming') return `Meet with the Director of Student Fellowships as early as you can, before ${plainDate(a.deadline)}.`;
+  if (time.state === 'late') return `The ${a.deadline_type === 'campus-preliminary-form' ? 'preliminary form' : 'intent-to-apply'} date has passed, but the full campus application is still open. Contact the Director of Student Fellowships right away.`;
+  if (nom === 'yes' && time.state === 'upcoming') return `Meet with the Director of Student Fellowships as early as you can, before ${plainDate(a.deadline)}. The office gives you the campus forms to fill in.`;
   if (nom === 'yes') return 'Ask the Director of Student Fellowships when to start for next year.';
   if (nom === 'unclear') return 'Ask the Director of Student Fellowships whether Hamilton needs to nominate you, and check the deadline.';
+  if (time.state === 'upcoming' && a.deadline_type === 'campus-preliminary-form') return `Read Hamilton's page and send the preliminary form by ${plainDate(a.deadline)}. The Director of Student Fellowships is happy to meet with applicants.`;
   if (time.state === 'upcoming') return `Read the official site and apply by ${plainDate(a.deadline)}. The Director of Student Fellowships is happy to meet with applicants.`;
   if (time.state === 'passed') return 'Check the official site for next year. The Director of Student Fellowships is happy to meet with applicants.';
   return a.official_url ? 'Check the official site for the deadline. The Director of Student Fellowships is happy to meet with applicants.' : 'Ask the Director of Student Fellowships where to find this award and its deadline.';
@@ -48,7 +51,7 @@ export function makeIcs(awards, now) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//HamApps//Fellowship Finder//EN', 'CALSCALE:GREGORIAN'];
   for (const e of calendarEvents(awards, now)) {
     const allDay = !e.date.includes('T'), day = e.date.slice(0, 10).replace(/-/g, '');
-    const notes = [`${e.label}: ${longDate(e.date)}.`, e.key === 'campus-intent-to-apply' ? 'This is not the final application deadline.' : '', 'Confirm with the fellowships office or the official site.', e.a.hamilton_url || e.a.official_url || ''].filter(Boolean).join('\n');
+    const notes = [`${e.label}: ${longDate(e.date)}.`, isEarlyStep(e.key) ? 'This is not the final application deadline.' : '', 'Confirm with the fellowships office or the official site.', e.a.hamilton_url || e.a.official_url || ''].filter(Boolean).join('\n');
     lines.push('BEGIN:VEVENT', `UID:${e.a.id}-${e.key}-${day}@fellowship-finder`, `DTSTAMP:${stamp(now)}`, allDay ? `DTSTART;VALUE=DATE:${day}` : `DTSTART:${stamp(deadlineMoment(e.date))}`,
       `SUMMARY:${esc(`${e.a.name}: ${e.label.toLowerCase()}`)}`, `DESCRIPTION:${esc(notes)}`, 'TRANSP:TRANSPARENT',
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(e.a.name)}`, 'TRIGGER:-P7D', 'END:VALARM', 'END:VEVENT');

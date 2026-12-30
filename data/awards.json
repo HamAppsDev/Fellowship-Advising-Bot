@@ -660,17 +660,30 @@
         ]
       },
       "citizenship": {
-        "us_citizen": "unknown",
-        "us_permanent_resident": "unknown",
-        "other_citizen": "unknown",
-        "status": "unknown",
-        "sources": []
+        "us_citizen": "yes",
+        "us_permanent_resident": "unclear",
+        "other_citizen": "no",
+        "status": "stated",
+        "note": "The fellowships office described this as an award for U.S. citizens. Ask about permanent residents.",
+        "sources": [
+          {
+            "text": "Told to HamApps by the fellowships office, December 2026",
+            "url": null,
+            "from": "melissa"
+          }
+        ]
       },
       "gpa": {
-        "minimum": "unknown",
-        "minimum_text": "unknown",
-        "status": "unknown",
-        "sources": []
+        "minimum": 3,
+        "minimum_text": "3.0",
+        "status": "stated",
+        "sources": [
+          {
+            "text": "Told to HamApps by the fellowships office, December 2026",
+            "url": null,
+            "from": "melissa"
+          }
+        ]
       },
       "fields_of_study": {
         "value": [
@@ -709,6 +722,39 @@
             }
           ],
           "plan": true
+        },
+        {
+          "kind": "preference",
+          "text": "Two to four semesters of research experience",
+          "sources": [
+            {
+              "text": "Told to HamApps by the fellowships office, December 2026",
+              "url": null,
+              "from": "melissa"
+            }
+          ]
+        },
+        {
+          "kind": "preference",
+          "text": "A GPA that would be competitive for graduate school",
+          "sources": [
+            {
+              "text": "Told to HamApps by the fellowships office, December 2026",
+              "url": null,
+              "from": "melissa"
+            }
+          ]
+        },
+        {
+          "kind": "preference",
+          "text": "Strong letters of recommendation",
+          "sources": [
+            {
+              "text": "Told to HamApps by the fellowships office, December 2026",
+              "url": null,
+              "from": "melissa"
+            }
+          ]
         }
       ],
       "purpose_tags": [
@@ -717,9 +763,9 @@
       ],
       "review_notes": [
         {
-          "type": "missing",
+          "type": "confirm",
           "priority": "high",
-          "text": "Neither page states a citizenship requirement. Is there one?"
+          "text": "From our December meeting we recorded: U.S. citizens, at least a 3.0 GPA, and two to four semesters of research as a plus. Is that right, and can U.S. permanent residents apply?"
         },
         {
           "type": "confirm",
@@ -729,7 +775,12 @@
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false
+      "verified_by_melissa": false,
+      "melissa_edits": [
+        "citizenship",
+        "gpa",
+        "other_requirements"
+      ]
     },
     {
       "id": "marshall",
@@ -1462,6 +1513,149 @@
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
+      "verified_by_melissa": false
+    },
+    {
+      "id": "isrf",
+      "name": "International Summer Research Fellowship (ISRF)",
+      "description": "Hamilton's own funding for summer research outside the U.S., through an approved program or an independent project. The amount depends on the project and the cost of living there.",
+      "official_url": null,
+      "hamilton_url": "https://www.hamilton.edu/academics/centers/fellowships/new-hamilton-international-summer-research-funding/international-summer-research-fellowship",
+      "nomination_required": {
+        "value": "no",
+        "status": "stated",
+        "note": "Hamilton runs this award itself, so you apply directly to the College.",
+        "sources": [
+          {
+            "text": "A committee of faculty and staff will review all applications.",
+            "url": "https://www.hamilton.edu/academics/centers/fellowships/new-hamilton-international-summer-research-funding/international-summer-research-fellowship"
+          }
+        ]
+      },
+      "deadline": "2027-02-10T12:00",
+      "deadline_type": "campus-preliminary-form",
+      "deadline_source": {
+        "text": "submit the preliminary form online by noon on February 10, 2027",
+        "url": "https://www.hamilton.edu/academics/centers/fellowships/new-hamilton-international-summer-research-funding/international-summer-research-fellowship"
+      },
+      "other_dates": [
+        {
+          "type": "campus-application",
+          "date": "2027-02-22T12:00",
+          "text": "Full application due",
+          "sources": [
+            {
+              "text": "by noon on February 22, 2027",
+              "url": "https://www.hamilton.edu/academics/centers/fellowships/new-hamilton-international-summer-research-funding/international-summer-research-fellowship"
+            }
+          ]
+        }
+      ],
+      "class_years": {
+        "value": [
+          "sophomore",
+          "junior"
+        ],
+        "status": "stated",
+        "note": "You must finish your second year before the research starts and not graduate before December 2027.",
+        "sources": [
+          {
+            "text": "Applications are invited from Hamilton students who will have completed their second year by the start of the research period but will not graduate before December 2027.",
+            "url": "https://www.hamilton.edu/academics/centers/fellowships/new-hamilton-international-summer-research-funding/international-summer-research-fellowship"
+          }
+        ]
+      },
+      "citizenship": {
+        "us_citizen": "yes",
+        "us_permanent_resident": "yes",
+        "other_citizen": "yes",
+        "status": "stated",
+        "sources": [
+          {
+            "text": "International students are eligible.",
+            "url": "https://www.hamilton.edu/academics/centers/fellowships/new-hamilton-international-summer-research-funding/international-summer-research-fellowship"
+          }
+        ]
+      },
+      "gpa": {
+        "minimum": "unknown",
+        "minimum_text": "unknown",
+        "status": "unknown",
+        "sources": []
+      },
+      "fields_of_study": {
+        "value": [
+          "any"
+        ],
+        "status": "stated",
+        "sources": [
+          {
+            "text": "The fellowship is open to students working in any field.",
+            "url": "https://www.hamilton.edu/academics/centers/fellowships/new-hamilton-international-summer-research-funding/international-summer-research-fellowship"
+          }
+        ],
+        "applies_to": "concentration"
+      },
+      "other_requirements": [
+        {
+          "kind": "requirement",
+          "text": "Do the research outside the U.S.",
+          "sources": [
+            {
+              "text": "summer research in diverse settings outside of the U.S.",
+              "url": "https://www.hamilton.edu/academics/centers/fellowships/new-hamilton-international-summer-research-funding/international-summer-research-fellowship"
+            }
+          ],
+          "plan": true
+        },
+        {
+          "kind": "requirement",
+          "text": "Be enrolled full-time the spring before and expect to return full-time in the fall",
+          "sources": [
+            {
+              "text": "Applicants must be enrolled as a full-time student during the Spring term before the ISRF begins and be expected to return as a full-time student during the Fall term upon completion.",
+              "url": "https://www.hamilton.edu/academics/centers/fellowships/new-hamilton-international-summer-research-funding/international-summer-research-fellowship"
+            }
+          ],
+          "plan": true
+        },
+        {
+          "kind": "requirement",
+          "text": "Go to a country with a U.S. travel advisory of Level 2 or below (Global Learning may allow Level 3)",
+          "sources": [
+            {
+              "text": "Applications are accepted for research in countries with U.S. State Department and CDC Travel Advisory Levels of 2 or below",
+              "url": "https://www.hamilton.edu/academics/centers/fellowships/new-hamilton-international-summer-research-funding/international-summer-research-fellowship"
+            }
+          ],
+          "plan": true
+        },
+        {
+          "kind": "requirement",
+          "text": "A letter of recommendation from a Hamilton professor",
+          "sources": [
+            {
+              "text": "A letter of recommendation from a Hamilton professor",
+              "url": "https://www.hamilton.edu/academics/centers/fellowships/new-hamilton-international-summer-research-funding/international-summer-research-fellowship"
+            }
+          ],
+          "plan": true
+        }
+      ],
+      "purpose_tags": [
+        "research",
+        "independent-project"
+      ],
+      "review_notes": [
+        {
+          "type": "confirm",
+          "priority": "urgent",
+          "text": "This award is not on the Award Opportunities list, so we added it from its own page. We read \"completed their second year\" and \"not graduate before December 2027\" as current sophomores and juniors. Is that right?"
+        }
+      ],
+      "source_url": "https://www.hamilton.edu/academics/centers/fellowships/new-hamilton-international-summer-research-funding/international-summer-research-fellowship",
+      "off_list": true,
+      "last_checked": "2026-12-30",
       "verified_by_melissa": false
     },
     {

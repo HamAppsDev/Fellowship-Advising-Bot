@@ -27,7 +27,7 @@ export function timing(award, now) {
   if (!award.deadline) return { state: 'unknown' };
   const at = deadlineMoment(award.deadline);
   if (now <= at) return { state: 'upcoming', at };
-  // The intent date can pass while the full campus application is still ahead.
+  // The first campus date can pass while the full campus application is still ahead.
   const next = award.other_dates.filter(d => d.date && d.type === 'campus-application').map(d => deadlineMoment(d.date)).find(d => now <= d);
   return next ? { state: 'late', at, next } : { state: 'passed', at };
 }
@@ -80,7 +80,7 @@ function checkClass(a, gradYear, now, time) {
     const then = addYears(ref, n), c = classesAt(gradYear, then);
     if (meets(list, c)) return r('no', `${forWhom} You could be ${describeClass(c)} for the ${parts(then).year} round.`, { later: true });
   }
-  return r('no', `${forWhom} ${when}`);
+  return r('no', `${forWhom} ${when}${cy.note && !conflict ? ` ${cy.note}` : ''}`);
 }
 
 // --- Citizenship ---
@@ -109,7 +109,9 @@ function checkCitizenship(a, chosen) {
 }
 
 // --- GPA ---
-export const gpaText = a => a.gpa.status === 'unknown' ? null : a.gpa.minimum === null ? 'No minimum' : a.gpa.minimum_text === String(a.gpa.minimum) || a.verified ? `${a.gpa.minimum_text} minimum` : `${a.gpa.minimum_text} minimum (we read this as about ${a.gpa.minimum.toFixed(1)})`;
+// "3.0" and 3 are the same number; "A-" is our own conversion.
+const asPrinted = g => Number(g.minimum_text) === g.minimum;
+export const gpaText = a => a.gpa.status === 'unknown' ? null : a.gpa.minimum === null ? 'No minimum' : asPrinted(a.gpa) || a.verified ? `${a.gpa.minimum_text} minimum` : `${a.gpa.minimum_text} minimum (we read this as about ${a.gpa.minimum.toFixed(1)})`;
 function checkGpa(a, range) {
   if (a.gpa.status === 'unknown') return null;
   const min = a.gpa.minimum, neutral = `GPA: ${gpaText(a)}.`, r = (result, text) => ({ topic: 'gpa', result, text, neutral });
@@ -118,7 +120,7 @@ function checkGpa(a, range) {
   if (!g) return r('check', `${neutral} You didn't give a range.`);
   if (g[0] >= min) return r('ok', `${neutral} Your range meets it.`);
   // Letter-grade cutoffs are our own conversion, so they never rule anyone out until Melissa confirms the award.
-  const exact = a.gpa.minimum_text === String(min) || a.verified;
+  const exact = asPrinted(a.gpa) || a.verified;
   return g[1] < min && exact ? r('no', `${neutral} Your range is below it.`) : r('check', `${neutral} Your range is near or below it. Ask before ruling it out.`);
 }
 
