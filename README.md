@@ -14,8 +14,8 @@ Every push to `main` updates the preview, usually within a few minutes. If a tes
 |---|---|---|
 | 1 | Award data | Drafted, waiting for the fellowships office's review |
 | 2 | Browse, questionnaire and shortlist | Built, waiting for review |
-| 3 | Optional AI help | Built and switched off. Never run with the real AI |
-| 4 | Accuracy check | Not started |
+| 3 | Optional AI help | Built, tested with the real AI (OpenAI's gpt-oss-120b on Amazon Bedrock), and switched off |
+| 4 | Accuracy check | First runs done: 47 to 51 of 52 made-up questions handled as expected. Waiting for a decision to switch on |
 | 5 | Privacy, accessibility and launch | Privacy page drafted, needs a named contact |
 
 ## See the site
@@ -27,7 +27,7 @@ npm start
 
 Then open <http://localhost:4173>. Only your computer can reach it. Press Ctrl+C in the terminal to stop it. After changing a file, refresh the page.
 
-The AI boxes are off. To see them with practice replies, run `npm run start:demo` instead. It uses keyword matching, not a real AI, and sends nothing outside your computer.
+The AI boxes are off, here and on the preview. To see them with practice replies, run `npm run start:demo` instead. It uses keyword matching, not a real AI, and sends nothing outside your computer.
 
 ## Start here
 
@@ -39,6 +39,14 @@ The AI boxes are off. To see them with practice replies, run `npm run start:demo
 | Switch on the AI, or see what it costs | [docs/ai-setup.md](docs/ai-setup.md) |
 | See the data the website uses | [data/awards.json](data/awards.json) |
 
+## How the AI help works
+
+A student can describe their goals, or ask a question such as "When is the Goldwater due?" The AI only picks which awards and which stored facts fit. Our code then shows those facts from the award data, so the AI never writes a date, a rule or an essay.
+
+- **Model:** gpt-oss-120b, an open-weight OpenAI model, run by Amazon Bedrock in Ohio (`us-east-2`).
+- **Privacy:** personal details such as emails and GPAs are removed first. The AI turns itself off unless Amazon's data retention setting is "none".
+- **Cost:** about $0.0013 a question. The AI stops at $10 a month or 300 questions a day, whichever comes first. $10 covers roughly 7,500 questions.
+
 ## What's in each folder
 
 ```
@@ -49,7 +57,7 @@ site/       The website. match.js holds the matching rules, format.js the dates,
 server/     The AI function: handler.js makes the decisions, prompts.js instructs the
             model, aws.js talks to Amazon, and demo.js is the practice stand-in.
 infra/      AWS templates. hosting.yaml is the preview site, github-deploy-role.yaml lets GitHub
-            update it, and template.yaml is the AI function (not deployed).
+            update it, and template.yaml is the AI function (deployed, switched off).
 docs/       Guides.
 data/       awards.json is the master copy. The spreadsheet is made from it.
             concentrations.json lists Hamilton's concentrations and our field groups.
@@ -81,6 +89,8 @@ npm test
 | `npm run start:demo` | Runs the site with practice AI replies |
 | `npm run build:server` | Bundles the AI function. Run it again whenever the award data changes. It deploys nothing |
 | `npm run build` | Checks the data, then writes the finished site to `dist/`. It publishes nothing |
+| `npm run ai:preflight -- PROJECT-ID` | Checks the AI's privacy settings and sends one test question. Needs AWS access |
+| `npm run ai:accuracy -- PROJECT-ID` | Sends 52 made-up questions to the real AI and scores the replies. Needs AWS access and costs about 6 cents |
 | `npm run check` | Checks that values are allowed, quotes appear on Hamilton's pages, and the data matches the list page |
 | `npm test` | Runs every test: data, spreadsheet, matching rules, the AI function, and the site in a real browser |
 | `npm run gaps` | Rewrites `gaps-report.md` from the data. Run `npm run links` first on a new computer |

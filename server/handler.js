@@ -34,6 +34,8 @@ export function createHandler({ enabled, demo = false, model, prices, gate, limi
       const form = out.form && typeof out.form === 'object' ? out.form : null;
       if (!form) return reply(502, { error: 'failed' });
       if (input.task === 'goals') return reply(200, { tags: knownOnly(form.tags, TAGS).slice(0, 4) });
+      // The model sometimes puts a topic, such as "deadline", where the kind goes. That means "answer with this topic".
+      if (TOPICS.includes(form.kind)) { form.topics = [form.kind, ...(Array.isArray(form.topics) ? form.topics : [])]; form.kind = 'answer'; }
       if (!KINDS.includes(form.kind)) return reply(502, { error: 'failed' });
       const award_ids = knownOnly(form.award_ids, ids).slice(0, 5), topics = knownOnly(form.topics, TOPICS);
       let kind = form.kind;

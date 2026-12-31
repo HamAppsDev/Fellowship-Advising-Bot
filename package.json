@@ -14,12 +14,14 @@
     "build": "node scripts/build.mjs",
     "start:demo": "node scripts/serve.mjs --demo",
     "build:server": "node scripts/build-server.mjs",
-    "ai:preflight": "node scripts/ai-preflight.mjs"
+    "ai:preflight": "node scripts/ai-preflight.mjs",
+    "ai:accuracy": "node scripts/ai-accuracy.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock": "^3.1197.0",
-    "@aws-sdk/client-bedrock-runtime": "^3.1197.0",
     "@aws-sdk/client-cloudwatch": "^3.1197.0",
+    "@aws-sdk/credential-provider-node": "^3.973.2",
+    "@smithy/signature-v4": "^5.7.6",
     "cheerio": "^1.0.0",
     "exceljs": "^4.4.0"
   },

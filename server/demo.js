@@ -15,4 +15,4 @@ export function memoryLimits(max = 1e6, daily = 500) {
   let micros = 0, requests = 0;
   return { open: async () => micros < max && requests < daily, reserve: async m => { if (requests >= daily || micros + m > max) return false; requests++; micros += m; return true; }, settle: async m => { micros += m; }, spent: () => micros };
 }
-export const demoHandler = awards => createHandler({ enabled: true, demo: true, model: demoModel(awards), prices: MODELS['nova-lite'], gate: async () => true, limits: memoryLimits(), awards });
+export const demoHandler = awards => createHandler({ enabled: true, demo: true, model: demoModel(awards), prices: MODELS['gpt-oss-120b'], gate: async () => true, limits: memoryLimits(), awards });

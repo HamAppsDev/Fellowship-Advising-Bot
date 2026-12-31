@@ -13,7 +13,9 @@ This file is re-read at the start of every phase.
 - **Blocks:** turning on AI in Phase 3
 - **Default:** keep the AI features off until this is set.
 - **Answer (2026-12-25):** Brandon, owner of HamApps.
-- **Still needed:** the monthly limit in dollars, from Brandon. Suggested: $10. Normal use should stay under about $6.
+- **Answer (2026-12-30):** $10 a month, and turn the AI on.
+- **Update (2026-12-31):** AWS gave this project no allowance for the first model, Nova Lite, so the tool now uses OpenAI's gpt-oss-120b on Amazon Bedrock. It passes the privacy check and is limited to $10 a month.
+- **Still needed:** a decision to switch it on, now that the accuracy results are in.
 
 ## 3. Who is the privacy contact named on the site?
 - **Blocks:** launch
@@ -92,7 +94,7 @@ This file is re-read at the start of every phase.
 - **Answer (2026-12-25):** No. The table was removed. The function reads the usage counts Amazon already keeps, and stores nothing.
 
 ## 14. Is 300 AI requests a day, for everyone combined, the right limit?
-- **Why:** the site is public and does not record who is asking, so one person could use up the day's limit. At 300 a day, the AI should cost about $6 a month at most.
+- **Why:** the site is public and does not record who is asking, so one person could use up the day's limit. At 300 every day, the AI would cost about $12 a month, so the $10 monthly limit would stop it first.
 - **Blocks:** turning on AI
 - **Default:** 300.
 - **Answer (2026-12-25):** Not sure. Keeping 300 for now. The monthly limit is the main protection, and this number is easy to change.

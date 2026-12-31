@@ -1,29 +1,47 @@
 // Everything that talks to AWS: the model, the retention check and the spending limit.
-import { BedrockClient, GetProjectCommand, GetModelInvocationLoggingConfigurationCommand } from '@aws-sdk/client-bedrock';
-import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime';
+import { createHash, createHmac } from 'node:crypto';
+import { SignatureV4 } from '@smithy/signature-v4';
+import { defaultProvider } from '@aws-sdk/credential-provider-node';
+import { BedrockClient, GetModelInvocationLoggingConfigurationCommand } from '@aws-sdk/client-bedrock';
 import { CloudWatchClient, GetMetricDataCommand } from '@aws-sdk/client-cloudwatch';
 import { REGION, MAX_OUTPUT_TOKENS, cost } from './config.js';
 
+// Bedrock's newer endpoint, "bedrock-mantle". It has its own projects and settings, separate from the older
+// "bedrock-runtime" one. The address names one Region, so requests are not passed to others.
+const HOST = `bedrock-mantle.${REGION}.api.aws`;
+class Sha256 { constructor(key) { this.hash = key ? createHmac('sha256', key) : createHash('sha256'); } update(data) { this.hash.update(data); } async digest() { return new Uint8Array(this.hash.digest()); } }
+export function mantle({ credentials = defaultProvider(), send = fetch } = {}) {
+  const signer = new SignatureV4({ service: 'bedrock-mantle', region: REGION, credentials, sha256: Sha256 });
+  return async (method, path, { projectId, body } = {}) => {
+    const signed = await signer.sign({ method, protocol: 'https:', hostname: HOST, path, headers: { host: HOST, 'content-type': 'application/json', ...(projectId ? { 'openai-project': projectId } : {}) }, body: body && JSON.stringify(body) });
+    const r = await send(`https://${HOST}${path}`, { method, headers: signed.headers, body: signed.body, redirect: 'error', signal: AbortSignal.timeout(15000) });
+    // The reply's own error text could repeat what was typed, so only the status is kept.
+    if (!r.ok) throw Object.assign(new Error('Bedrock refused the request'), { name: `Http${r.status}` });
+    return r.json();
+  };
+}
+const needProject = id => { if (!/^proj_[A-Za-z0-9]+$/.test(id || '')) throw new Error('A Bedrock project is required'); };
+
 // The model interface: ({ system, user, tool }) -> { form, inputTokens, outputTokens }. Any other model can replace this.
-export function bedrockModel({ modelId, projectId, client = new BedrockRuntimeClient({ region: REGION, maxAttempts: 1 }) }) {
-  if (!/^proj_[A-Za-z0-9]+$/.test(projectId || '')) throw new Error('A Bedrock project is required');
+export function bedrockModel({ modelId, projectId, call = mantle() }) {
+  needProject(projectId); // without one, AWS would use the account's default project, which may keep data
   return async ({ system, user, tool }) => {
-    const r = await client.send(new ConverseCommand({
-      modelId,
-      projectIdentifier: projectId, // must be here: this API ignores a project sent as a header and would use the account's default
-      system: [{ text: system }], messages: [{ role: 'user', content: [{ text: user }] }],
-      inferenceConfig: { maxTokens: MAX_OUTPUT_TOKENS, temperature: 0 },
-      toolConfig: { tools: [{ toolSpec: { name: tool.name, description: tool.description, inputSchema: { json: tool.schema } } }], toolChoice: { tool: { name: tool.name } } },
-    }), { abortSignal: AbortSignal.timeout(15000) });
-    const use = (r.output?.message?.content || []).find(c => c.toolUse?.name === tool.name);
-    return { form: use?.toolUse.input ?? null, inputTokens: r.usage?.inputTokens, outputTokens: r.usage?.outputTokens };
+    const r = await call('POST', '/v1/chat/completions', { projectId, body: {
+      model: modelId, store: false, temperature: 0, reasoning_effort: 'low', max_completion_tokens: MAX_OUTPUT_TOKENS,
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      tools: [{ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.schema } }], tool_choice: { type: 'function', function: { name: tool.name } },
+    } });
+    const use = r.choices?.[0]?.message?.tool_calls?.find(c => c.function?.name === tool.name);
+    let form = null; try { form = JSON.parse(use.function.arguments); } catch { /* no usable form */ }
+    return { form, inputTokens: r.usage?.prompt_tokens, outputTokens: r.usage?.completion_tokens };
   };
 }
 
 // Reads the live settings. "inherit" is not "none", so it fails.
-export async function readSettings({ projectId, client = new BedrockClient({ region: REGION }) }) {
-  const [project, logging] = await Promise.all([client.send(new GetProjectCommand({ projectIdentifier: projectId })), client.send(new GetModelInvocationLoggingConfigurationCommand({}))]);
-  return { status: project.status, retention: project.dataRetention?.mode, loggingOff: !logging.loggingConfig };
+export async function readSettings({ projectId, call = mantle(), client = new BedrockClient({ region: REGION }) }) {
+  needProject(projectId);
+  const [project, logging] = await Promise.all([call('GET', `/v1/organization/projects/${projectId}`), client.send(new GetModelInvocationLoggingConfigurationCommand({}))]);
+  return { status: project.status, retention: project.data_retention?.mode, loggingOff: !logging.loggingConfig };
 }
 export const settingsAreSafe = s => s.status === 'active' && s.retention === 'none' && s.loggingOff === true;
 
@@ -42,12 +60,12 @@ export function createGate(read, { ttl = 60_000, now = Date.now } = {}) {
 const dayStart = d => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 const monthStart = d => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 export async function readUsage({ model, now = new Date(), client = new CloudWatchClient({ region: REGION }) }) {
-  const names = { input: 'InputTokenCount', output: 'OutputTokenCount', requests: 'Invocations' }, total = { input: 0, output: 0, requests: 0 };
+  const names = { input: 'TotalInputTokens', output: 'TotalOutputTokens', requests: 'Inferences' }, total = { input: 0, output: 0, requests: 0 };
   let NextToken;
   do {
     const r = await client.send(new GetMetricDataCommand({
       StartTime: monthStart(now), EndTime: new Date(+now + 300_000), NextToken,
-      MetricDataQueries: Object.entries(names).map(([Id, MetricName]) => ({ Id, MetricStat: { Metric: { Namespace: 'AWS/Bedrock', MetricName, Dimensions: [{ Name: 'ModelId', Value: model.id }] }, Period: 3600, Stat: 'Sum' } })),
+      MetricDataQueries: Object.entries(names).map(([Id, MetricName]) => ({ Id, MetricStat: { Metric: { Namespace: 'AWS/BedrockMantle', MetricName, Dimensions: [{ Name: 'Model', Value: model.id }] }, Period: 3600, Stat: 'Sum' } })),
     }));
     for (const m of r.MetricDataResults) m.Values.forEach((v, i) => { if (m.Id !== 'requests' || m.Timestamps[i] >= dayStart(now)) total[m.Id] += v; });
     NextToken = r.NextToken;

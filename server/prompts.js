@@ -27,7 +27,7 @@ Use only the award list below, never your own knowledge.
 
 Topics:
 - description: what the award is, what it pays for, how much, where, how long
-- deadline: any date or timing question
+- deadline: any date or timing question, including early campus steps and forms. Dates are left out of the list below, but the tool has them
 - nomination: whether Hamilton must nominate the student
 - class_year: who can apply by year or graduation status
 - citizenship: citizenship, nationality or residency
@@ -35,15 +35,17 @@ Topics:
 - field: majors, concentrations or subjects
 - requirements: anything else an applicant must have or do
 
-Kinds:
-- answer: the topics cover the question, even if the fact is "not stated"
-- not_in_data: the question is about a listed award but no topic covers it, such as interviews, past winners or who to ask for letters
+Kinds ("kind" must be one of these eight words, never a topic):
+- answer: at least one topic covers the question. Use this even if the list says "not stated" or does not show the fact, such as a date or a dollar amount, because the tool shows what is known
+- not_in_data: the question is about a listed award but no topic covers it, such as interviews, past winners or who to ask for letters. Never use it for dates, money, GPA, citizenship, class year, field or nomination
 - no_such_award: it names an award that is not in the list. Do not substitute a similar one
 - eligibility: it asks whether this student qualifies. Also give the award and the topics to check
 - chances: it asks how likely someone is to win, or which award is easiest
 - essay: it asks for an essay, statement, letter or edits to one
-- browse: it asks for a list across many awards, such as everything due soon
+- browse: it asks for a list across many awards, such as everything due soon or in a certain month
 - off_topic: anything else
+
+If a question describes an award without naming it, such as teaching in a certain country, pick the awards that fit.
 
 Give at most five award IDs, copied exactly. Choose only the topics the question needs. Always use the route_question tool. ${SAFETY}
 

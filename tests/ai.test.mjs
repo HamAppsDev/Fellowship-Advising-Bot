@@ -2,11 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime';
 import { siteData } from '../scripts/site-data.mjs';
 import { preflight, usageCheck } from '../scripts/ai-preflight.mjs';
 import { createHandler } from '../server/handler.js';
-import { bedrockModel, createGate, settingsAreSafe, readUsage, usageLimits } from '../server/aws.js';
+import { bedrockModel, mantle, readSettings, createGate, settingsAreSafe, readUsage, usageLimits } from '../server/aws.js';
 import { MODELS, chooseModel } from '../server/config.js';
 import { askPrompt, goalsPrompt } from '../server/prompts.js';
 import { memoryLimits, demoHandler } from '../server/demo.js';
@@ -16,7 +15,7 @@ const { awards } = siteData(), SAFE = { status: 'active', retention: 'none', log
 function setup(form, over = {}) {
   const seen = [], limits = memoryLimits();
   const model = async p => { seen.push(p); if (form instanceof Error) throw form; return { form, inputTokens: 10000, outputTokens: 50 }; };
-  return { seen, limits, send: (body, method = 'POST') => createHandler({ enabled: true, model, prices: MODELS['nova-lite'], gate: async () => true, limits, awards, ...over })({ method, body: typeof body === 'string' ? body : JSON.stringify(body) }) };
+  return { seen, limits, send: (body, method = 'POST') => createHandler({ enabled: true, model, prices: MODELS['gpt-oss-120b'], gate: async () => true, limits, awards, ...over })({ method, body: typeof body === 'string' ? body : JSON.stringify(body) }) };
 }
 const ask = text => ({ task: 'ask', text }), goals = text => ({ task: 'goals', text });
 
@@ -42,6 +41,7 @@ test('unknown tags, awards, topics and kinds from the model are dropped', async 
   const good = await setup({ kind: 'answer', award_ids: ['udall', 'made-up-award'], topics: ['deadline', 'odds'], answer: 'The deadline is May 5' }).send(ask('when is udall due'));
   assert.deepEqual(good.body, { kind: 'answer', award_ids: ['udall'], topics: ['deadline'] }); // no model-written words get through
   assert.equal((await setup({ kind: 'answer', award_ids: ['made-up-award'], topics: ['deadline'] }).send(ask('hello'))).body.kind, 'no_such_award');
+  assert.deepEqual((await setup({ kind: 'deadline', award_ids: ['udall'], topics: [] }).send(ask('when is udall due'))).body, { kind: 'answer', award_ids: ['udall'], topics: ['deadline'] }); // a topic in the wrong box is understood
   for (const f of [null, 'text', { kind: 'winner', award_ids: [], topics: [] }]) assert.equal((await setup(f).send(ask('hello'))).status, 502);
   assert.deepEqual((await setup({ kind: 'chances', award_ids: ['udall'], topics: ['description'] }).send(ask('will I win'))).body, { kind: 'chances', award_ids: [], topics: [] });
 });
@@ -61,20 +61,30 @@ test('AI is off unless retention is "none" and logging is off', async () => {
   assert.equal((await send(goals('hello'))).body.error, 'off'); assert.equal((await send(undefined, 'GET')).body.on, false); assert.equal(seen.length, 0);
 });
 
-test('every request to Amazon names our project, the exact model and one Region', async () => {
-  const sent = [], client = new BedrockRuntimeClient({ region: 'us-east-2', credentials: { accessKeyId: 'test', secretAccessKey: 'test' }, maxAttempts: 1, requestHandler: { handle: async r => { sent.push(r); throw new Error('stop'); } } });
-  await assert.rejects(bedrockModel({ modelId: MODELS['nova-lite'].id, projectId: 'proj_test123', client })(goalsPrompt('hello')));
-  const body = JSON.parse(typeof sent[0].body === 'string' ? sent[0].body : Buffer.from(sent[0].body).toString());
-  assert.equal(body.projectIdentifier, 'proj_test123'); assert.equal(sent[0].hostname, 'bedrock-runtime.us-east-2.amazonaws.com'); assert.match(decodeURIComponent(sent[0].path), /\/model\/amazon\.nova-lite-v1:0\/converse$/);
-  assert.equal(sent.length, 1);
-  for (const p of [undefined, '', 'default']) assert.throws(() => bedrockModel({ modelId: 'x', projectId: p, client }));
-  assert.throws(() => chooseModel('us.amazon.nova-lite-v1:0'));
+test('every request to Amazon names our project, the exact model and one Region, and asks for nothing to be stored', async () => {
+  const sent = [], reply = body => async (url, o) => { sent.push({ url, ...o }); return { ok: true, status: 200, json: async () => body }; }, credentials = { accessKeyId: 'test', secretAccessKey: 'test' };
+  const call = mantle({ credentials, send: reply({ choices: [{ message: { tool_calls: [{ function: { name: 'choose_tags', arguments: '{"tags":["research"]}' } }] } }], usage: { prompt_tokens: 9, completion_tokens: 4 } }) });
+  const modelId = MODELS['gpt-oss-120b'].id;
+  assert.deepEqual(await bedrockModel({ modelId, projectId: 'proj_test123', call })(goalsPrompt('hello')), { form: { tags: ['research'] }, inputTokens: 9, outputTokens: 4 });
+  const body = JSON.parse(sent[0].body);
+  assert.equal(sent.length, 1); assert.equal(sent[0].url, 'https://bedrock-mantle.us-east-2.api.aws/v1/chat/completions'); assert.equal(sent[0].headers['openai-project'], 'proj_test123');
+  assert.match(sent[0].headers.authorization, /SignedHeaders=[^,]*openai-project/); assert.equal(body.model, 'openai.gpt-oss-120b'); assert.equal(body.store, false); assert.ok(body.max_completion_tokens > 0);
+  for (const p of [undefined, '', 'default']) { assert.throws(() => bedrockModel({ modelId, projectId: p, call })); await assert.rejects(readSettings({ projectId: p, call, client: {} })); }
+  for (const m of ['us.openai.gpt-oss-120b', 'constructor']) assert.throws(() => chooseModel(m));
+});
+
+test('settings are read from the same project, and an Amazon error never repeats what was typed', async () => {
+  const credentials = { accessKeyId: 'test', secretAccessKey: 'test' }, urls = [], client = { send: async () => ({}) };
+  const call = mantle({ credentials, send: async url => { urls.push(url); return { ok: true, json: async () => ({ status: 'active', data_retention: { mode: 'none' } }) }; } });
+  assert.deepEqual(await readSettings({ projectId: 'proj_test123', call, client }), SAFE); assert.match(urls[0], /\/v1\/organization\/projects\/proj_test123$/);
+  const bad = mantle({ credentials, send: async () => ({ ok: false, status: 400, json: async () => ({ error: 'SECRET words' }) }) });
+  await assert.rejects(bad('POST', '/v1/chat/completions', { projectId: 'proj_test123', body: { a: 'SECRET words' } }), e => e.name === 'Http400' && !/SECRET/.test(e.message + e.stack));
 });
 
 test('spending and request limits stop the AI', async () => {
-  const small = memoryLimits(2000), a = setup({ kind: 'off_topic', award_ids: [], topics: [] }, { limits: small });
+  const small = memoryLimits(6000), a = setup({ kind: 'off_topic', award_ids: [], topics: [] }, { limits: small });
   let ok = 0; for (let i = 0; i < 50; i++) if ((await a.send(ask('hello there'))).status === 200) ok++;
-  assert.ok(ok >= 1 && ok < 5, String(ok)); assert.ok(small.spent() <= 2000);
+  assert.ok(ok >= 1 && ok < 5, String(ok)); assert.ok(small.spent() <= 6000);
   const b = setup({ tags: ['research'] }, { limits: memoryLimits(1e9, 2) }); const codes = []; for (let i = 0; i < 3; i++) codes.push((await b.send(goals('hello'))).status);
   assert.deepEqual(codes, [200, 200, 503]);
 });
@@ -83,10 +93,10 @@ test("usage comes from Amazon's own counts for this model, across pages, with da
   const asked = [], T = s => new Date(s), pages = [
     { NextToken: 'more', MetricDataResults: [{ Id: 'input', Values: [1_000_000], Timestamps: [T('2026-12-03T10:00:00Z')] }, { Id: 'requests', Values: [90, 7], Timestamps: [T('2026-12-24T23:00:00Z'), T('2026-12-25T00:00:00Z')] }] },
     { MetricDataResults: [{ Id: 'input', Values: [500_000], Timestamps: [T('2026-12-25T10:00:00Z')] }, { Id: 'output', Values: [10_000], Timestamps: [T('2026-12-25T10:00:00Z')] }, { Id: 'requests', Values: [5], Timestamps: [T('2026-12-25T10:00:00Z')] }] }];
-  const u = await readUsage({ model: MODELS['nova-lite'], now: T('2026-12-25T12:00:00Z'), client: { send: async c => { asked.push(c.input); return pages[asked.length - 1]; } } });
-  assert.deepEqual(u, { micros: 92_400, requestsToday: 12 }); // 1.5M input tokens at $0.06 and 10K output at $0.24 per million
+  const u = await readUsage({ model: MODELS['gpt-oss-120b'], now: T('2026-12-25T12:00:00Z'), client: { send: async c => { asked.push(c.input); return pages[asked.length - 1]; } } });
+  assert.deepEqual(u, { micros: 231_000, requestsToday: 12 }); // 1.5M input tokens at $0.15 and 10K output at $0.60 per million
   assert.equal(asked[0].StartTime.toISOString(), '2026-12-01T00:00:00.000Z'); assert.equal(asked[1].NextToken, 'more');
-  for (const q of asked[0].MetricDataQueries) assert.deepEqual(q.MetricStat.Metric.Dimensions, [{ Name: 'ModelId', Value: 'amazon.nova-lite-v1:0' }]);
+  for (const q of asked[0].MetricDataQueries) { assert.equal(q.MetricStat.Metric.Namespace, 'AWS/BedrockMantle'); assert.deepEqual(q.MetricStat.Metric.Dimensions, [{ Name: 'Model', Value: 'openai.gpt-oss-120b' }]); }
 });
 
 test('limits hold while counts lag, reset with the day and month, and fail closed', async () => {
@@ -124,12 +134,17 @@ test('the pre-launch check fails on unsafe settings without contacting the model
   let calls = 0; const model = async () => { calls++; return { form: { award_ids: ['watson'] } }; }, run = (read, m = model) => preflight({ read, model: m, awards, log: () => {} });
   assert.equal(await run(async () => SAFE), true); assert.equal(calls, 1);
   assert.equal(await run(async () => ({ ...SAFE, retention: 'inherit' })), false); assert.equal(await run(async () => ({ ...SAFE, loggingOff: false })), false); assert.equal(await run(async () => { throw new Error(); }), false); assert.equal(calls, 1);
-  assert.equal(await run(async () => SAFE, async () => { throw Object.assign(new Error(), { name: 'ValidationException' }); }), false);
+  assert.equal(await run(async () => SAFE, async () => { throw Object.assign(new Error(), { name: 'Http400' }); }), false);
 });
 
 test('the usage check fails until Amazon shows a count', async () => {
   const run = read => usageCheck({ read, log: () => {} });
   assert.equal(await run(async () => ({ micros: 600, requestsToday: 1 })), true); assert.equal(await run(async () => ({ micros: 0, requestsToday: 0 })), false); assert.equal(await run(async () => { throw new Error(); }), false);
+});
+
+test('the function may call only the model in config.js, and the budget cutoff blocks that same call', () => {
+  const t = fs.readFileSync('infra/template.yaml', 'utf8'); assert.ok(t.includes(`"bedrock-mantle:Model": ${chooseModel().id} }`));
+  assert.match(t, /Effect: Deny, Action: \["bedrock-mantle:CreateInference"/); assert.match(t, /IncludeCredit: false/);
 });
 
 test('the function has no database and no permission to write logs', () => {

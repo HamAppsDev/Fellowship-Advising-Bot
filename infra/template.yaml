@@ -51,14 +51,13 @@ Resources:
             Statement:
               - Sid: OneModelInOneProject
                 Effect: Allow
-                Action: "bedrock:InvokeModel"
-                Resource:
-                  - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0"
-                  - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:project/${BedrockProjectId}"
+                Action: "bedrock-mantle:CreateInference"
+                Resource: !Sub "arn:${AWS::Partition}:bedrock-mantle:${AWS::Region}:${AWS::AccountId}:project/${BedrockProjectId}"
+                Condition: { StringEquals: { "bedrock-mantle:Model": openai.gpt-oss-120b } }
               - Sid: ReadRetentionSetting
                 Effect: Allow
-                Action: "bedrock:GetProject"
-                Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:project/${BedrockProjectId}"
+                Action: "bedrock-mantle:GetProject"
+                Resource: !Sub "arn:${AWS::Partition}:bedrock-mantle:${AWS::Region}:${AWS::AccountId}:project/${BedrockProjectId}"
               - Sid: ReadLoggingSetting
                 Effect: Allow
                 Action: "bedrock:GetModelInvocationLoggingConfiguration"
@@ -118,6 +117,8 @@ Resources:
         TimeUnit: MONTHLY
         BudgetLimit: { Amount: !Ref MonthlyLimitUsd, Unit: USD }
         CostFilters: { Service: ["Amazon Bedrock"] }
+        # Count what was used, even if AWS credits pay for it. Otherwise credits would hide spending from this limit.
+        CostTypes: { IncludeCredit: false, IncludeRefund: false }
       NotificationsWithSubscribers:
         - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50 }
           Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref AlertEmail }]
@@ -130,7 +131,7 @@ Resources:
       Description: Attached to the function's role by the budget action to block the AI.
       PolicyDocument:
         Version: "2012-10-17"
-        Statement: [{ Effect: Deny, Action: "bedrock:InvokeModel*", Resource: "*" }]
+        Statement: [{ Effect: Deny, Action: ["bedrock-mantle:CreateInference", "bedrock:InvokeModel*"], Resource: "*" }]
 
   BudgetRole:
     Type: AWS::IAM::Role

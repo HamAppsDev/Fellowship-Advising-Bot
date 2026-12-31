@@ -1,4 +1,4 @@
-// Run by the AWS account owner before switching the AI on: node scripts/ai-preflight.mjs <project-id> [nova-lite|nova-micro]
+// Run by the AWS account owner before switching the AI on: node scripts/ai-preflight.mjs <project-id>
 // Reads settings and sends one harmless test question. It never changes a setting.
 // About 10 minutes later, run it with --usage to confirm Amazon counted the question. The spending limit relies on that.
 import { chooseModel, REGION, cost } from '../server/config.js';
@@ -18,7 +18,7 @@ export async function preflight({ read, model, awards, log = console.log }) {
   try {
     const r = await model(askPrompt('What is the Watson Fellowship?', awards));
     check(true, 'The model accepted a request under "none"'); check(r.form?.award_ids?.includes('watson'), 'The reply has the expected form and award', 'The model works, but its reply was wrong. Do not launch before the accuracy check.');
-  } catch (e) { check(false, `The model accepted a request under "none" (${e.name})`, e.name === 'ValidationException' ? 'This model may not work under "none". Stop, and do not loosen the setting.' : 'Check model access and permissions.'); }
+  } catch (e) { check(false, `The model accepted a request under "none" (${e.name})`, ['Http400', 'Http401', 'Http403'].includes(e.name) ? 'AWS refused it. The model may not work under "none", or may not be open to this account. Stop, and do not loosen the setting.' : 'Wait a minute and try again. If it keeps failing, check model access and permissions.'); }
   return ok;
 }
 export async function usageCheck({ read, log = console.log }) {
@@ -29,10 +29,10 @@ export async function usageCheck({ read, log = console.log }) {
 }
 if (process.argv[1].endsWith('ai-preflight.mjs')) {
   const usage = process.argv.includes('--usage'), [projectId, name] = process.argv.slice(2).filter(x => x !== '--usage');
-  if (!projectId) { console.log('Usage: node scripts/ai-preflight.mjs <project-id> [nova-lite|nova-micro] [--usage]'); process.exit(1); }
+  if (!projectId) { console.log('Usage: node scripts/ai-preflight.mjs <project-id> [--usage]'); process.exit(1); }
   const m = chooseModel(name);
   if (usage) process.exit(await usageCheck({ read: () => readUsage({ model: m }) }) ? 0 : 1);
-  console.log(`Checking ${m.id} in ${REGION}. The test question costs less than $${(cost(m, 20000, 300) / 1e6).toFixed(4)}.\n`);
+  console.log(`Checking ${m.id} in ${REGION}. The test question costs less than $${(cost(m, 20000, 600) / 1e6).toFixed(4)}.\n`);
   const ok = await preflight({ read: () => readSettings({ projectId }), model: bedrockModel({ modelId: m.id, projectId }), awards: siteData().awards });
   console.log(ok ? '\nPassed. In about 10 minutes, run this again with --usage. The AI is still off.' : '\nNot ready. Keep the AI off.');
   process.exit(ok ? 0 : 1);
