@@ -39,6 +39,12 @@ The AI boxes are off on your computer, and on for the preview. To see them here 
 | Switch on the AI, or see what it costs | [docs/ai-setup.md](docs/ai-setup.md) |
 | See the data the website uses | [data/awards.json](data/awards.json) |
 
+## How the page works
+
+Everything is on one page, in this order: a chat to ask about awards, a short questionnaire that finds matches, the full list with filters, the shortlist, and the privacy details. The menu jumps to each part. If the AI is off, the chat is replaced by a short note and the rest still works.
+
+The chat answers each question on its own and does not remember earlier ones, so students should name the award each time.
+
 ## How the AI help works
 
 A student can describe their goals, or ask a question such as "When is the Goldwater due?" The AI only picks which awards and which stored facts fit. Our code then shows those facts from the award data, so the AI never writes a date, a rule or an essay. Questions that ask for a list, such as "What is there for sophomores?", go to the search filters, because a few awards picked by the AI could look like the full list.
@@ -51,7 +57,7 @@ A student can describe their goals, or ask a question such as "When is the Goldw
 
 ```
 site/       The website. match.js holds the matching rules, format.js the dates,
-            calendar file and shortlist text, and app.js draws the pages.
+            calendar file and shortlist text, and app.js draws the page.
             ai.js is the only file that talks to the AI, and redact.js removes
             personal details first.
 server/     The AI function: handler.js makes the decisions, prompts.js instructs the

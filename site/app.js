@@ -1,15 +1,16 @@
-// Draws the pages. Answers live only in the variables below: refreshing or closing the page clears them.
+// Draws the page. Everything is on one page. Answers live only in the variables below: refreshing or closing the page clears them.
 // Nothing here writes to cookies, storage or the address bar, and the only request is for data.json,
 // unless the AI help is switched on. ai.js then sends the text typed in an AI box, and nothing else.
 import { matchAll, evaluate, emptyProfile, gradYearOptions, timing, byDeadline, deadlineMoment, join, classText, citizenshipText, gpaText, fieldText, CLASS_LABEL, FIELD_LABEL, TAG_LABEL, GPA_LABEL } from './match.js';
 import { longDate, plainDate, datePieces, DEADLINE_LABEL, NOMINATION, looseDates, fixedDates, nextStep, isEarlyStep, calendarEvents, makeIcs, shortlistText, shortlistItem, profileLines } from './format.js';
 
-import { aiStatus, askAi, knownOnly, MAX_TEXT, TOPICS } from './ai.js';
+import { HAS_AI, aiStatus, askAi, knownOnly, MAX_TEXT, TOPICS } from './ai.js';
 
 const LIST_PAGE = 'https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards';
 const RECIPIENTS_PAGE = 'https://www.hamilton.edu/academics/centers/fellowships/recipients/home';
 const NOMINATION_MEANS = 'Campus nomination means Hamilton has to put you forward, so you apply through the fellowships office first, with an earlier campus deadline.';
-let data, ai = { on: false }, profile = emptyProfile(), citizenshipSkipped = false, submitted = false;
+let data, ai = { on: HAS_AI }, // shown at once if the site has an AI address, then corrected by aiStatus
+   profile = emptyProfile(), citizenshipSkipped = false, submitted = false;
 const shortlist = new Set(), include = { gpa: false, citizenship: false };
 let filters = freshFilters();
 function freshFilters() { return { q: '', nomination: '', classYear: '', field: '', tag: '', citizenship: '', when: '', unknown: true, sort: 'deadline' }; }
@@ -47,20 +48,25 @@ function deadlineLines(a, time) {
   for (const d of looseDates(a)) out.push(h('p', { class: 'small' }, `${d.label}: Hamilton's page says “${d.text}” with no year. Check the official site.`));
   return out;
 }
-const bullets = (title, items, tag = 'h4') => items.length ? [h(tag, { class: 'minor' }, title), h('ul', {}, items.map(t => h('li', {}, t)))] : [];
+const bullets = (title, items, tag = 'h5') => items.length ? [h(tag, { class: 'minor' }, title), h('ul', {}, items.map(t => h('li', {}, t)))] : [];
 const fact = (k, v) => h('div', {}, h('dt', {}, k), h('dd', v ? {} : { class: 'unknown' }, v || "Hamilton's page doesn't say"));
 function sources(a) {
   const rows = [['Nomination', a.nomination_required], ['Deadline', a.deadline_source && { sources: [a.deadline_source] }], ...a.other_dates.map(d => ['Date', d]), ['Class year', a.class_years], ['Citizenship', a.citizenship], ['GPA', a.gpa], ['Field', a.fields_of_study], ...a.other_requirements.map(r => ['Requirement', r])];
   return h('ul', { class: 'sources' }, rows.flatMap(([k, o]) => (o?.sources || []).map(s => h('li', {}, `${k}: `, s.url ? [`“${s.text}” `, link(s.url, s.url === LIST_PAGE ? 'Awards list' : 'Award page')] : s.text))));
 }
 function saveButton(a) {
-  const b = h('button', { type: 'button', class: 'save', onclick: () => {
+  const b = h('button', { type: 'button', class: 'save', 'data-award': a.id, onclick: () => {
     shortlist.has(a.id) ? shortlist.delete(a.id) : shortlist.add(a.id);
-    draw(); updateCount(); say(`${a.name} ${shortlist.has(a.id) ? 'added to' : 'removed from'} your shortlist.`);
+    shortlistChanged(); say(`${a.name} ${shortlist.has(a.id) ? 'added to' : 'removed from'} your shortlist.`);
   } });
-  const draw = () => { const on = shortlist.has(a.id); b.classList.toggle('on', on); b.replaceChildren(on ? 'Remove from shortlist' : 'Add to shortlist', h('span', { class: 'sr' }, ` ${a.name}`)); };
-  draw();
+  paintSave(b, a.name);
   return b;
+}
+function paintSave(b, name) { const on = shortlist.has(b.dataset.award); b.classList.toggle('on', on); b.replaceChildren(on ? 'Remove from shortlist' : 'Add to shortlist', h('span', { class: 'sr' }, ` ${name}`)); }
+// One award can appear in the chat, the results and the full list at once, so every button is updated together.
+function shortlistChanged() {
+  updateCount(); draw('shortlist');
+  document.querySelectorAll('.save').forEach(b => paintSave(b, data.awards.find(a => a.id === b.dataset.award).name));
 }
 function card(a, r) {
   const time = r ? r.time : timing(a, new Date());
@@ -71,11 +77,11 @@ function card(a, r) {
     fact('Minimum GPA', gpaText(a)), fact('Field of study', fieldText(a) && fieldText(a)[0].toUpperCase() + fieldText(a).slice(1) + (a.fields_of_study.note ? `. ${a.fields_of_study.note}` : '')));
   const about = [
     ...bullets('Requirements', must.map(x => x.private_check ? `${x.text} (check this privately)` : x.text)), ...bullets('Helpful to have', prefers),
-    h('h4', { class: 'minor' }, 'Our labels'), h('p', { class: 'small' }, `${join(a.purpose_tags.map(t => TAG_LABEL[t]))}. These are HamApps' own labels.`),
-    h('h4', { class: 'minor' }, "Hamilton's wording"), sources(a),
+    h('h5', { class: 'minor' }, 'Our labels'), h('p', { class: 'small' }, `${join(a.purpose_tags.map(t => TAG_LABEL[t]))}. These are HamApps' own labels.`),
+    h('h5', { class: 'minor' }, "Hamilton's wording"), sources(a),
   ];
   return h('li', { class: 'card' }, dateTile(a, time), h('div', { class: 'body' },
-    h('div', { class: 'head' }, h('h3', {}, a.name), saveButton(a)),
+    h('div', { class: 'head' }, h('h4', {}, a.name), saveButton(a)),
     h('p', { class: `nom ${a.nomination_required.value}` }, NOMINATION[a.nomination_required.value], a.nomination_required.value === 'unclear' ? `. ${a.nomination_required.note || ''}` : ''),
     deadlineLines(a, time),
     r ? [
@@ -95,7 +101,7 @@ function cardList(results, first = Infinity, draw = r => card(r.award, r)) {
   if (!rest.length) return [ul];
   const b = h('button', { type: 'button', class: 'more', onclick: () => {
     const items = rest.map(draw); ul.append(...items); b.remove();
-    const t = items[0].querySelector('h3'); t.tabIndex = -1; t.focus();
+    const t = items[0].querySelector('h4'); t.tabIndex = -1; t.focus();
   } }, `Show ${rest.length} more`);
   return [ul, b];
 }
@@ -104,6 +110,7 @@ function cardList(results, first = Infinity, draw = r => card(r.award, r)) {
 const AI_NOTICE = 'This text is sent to an AI service. Please leave out your name, GPA and other personal details.';
 const AI_ERROR = { limit: 'AI help has reached its limit for now. Everything else on this site still works.', off: 'AI help is switched off right now. Everything else on this site still works.', failed: "The AI didn't answer. Try again, or carry on without it." };
 const removedNote = list => list?.length ? h('p', { class: 'small' }, `Before sending, we removed what looked like: ${join(list)}.`) : null;
+const demoNote = () => h('p', { class: 'demo', hidden: !ai.demo }, 'Demo mode: practice replies from simple keyword matching, not a real AI.');
 function aiBox({ id, label, button, task, show, title }) {
   const area = h('textarea', { id, rows: 3, maxlength: MAX_TEXT, 'aria-describedby': `${id}-note` }), out = h('div', { class: 'ai-out' });
   const go = h('button', { type: 'button', onclick: async () => {
@@ -113,10 +120,10 @@ function aiBox({ id, label, button, task, show, title }) {
     const r = await askAi(task, area.value);
     go.removeAttribute('aria-disabled');
     if (r.error) { out.replaceChildren(...[h('p', {}, AI_ERROR[r.error]), removedNote(r.removed)].filter(Boolean)); say(AI_ERROR[r.error]); return; }
-    const head = h('h2', { tabindex: '-1' }, title);
+    const head = h('h3', { tabindex: '-1' }, title);
     out.replaceChildren(...[head, ...show(r, out), removedNote(r.removed)].filter(Boolean)); if (out.isConnected) head.focus();
   } }, button);
-  return h('div', { class: 'ai' }, ai.demo ? h('p', { class: 'demo' }, 'Demo mode: practice replies from simple keyword matching, not a real AI.') : null,
+  return h('div', { class: 'ai' }, demoNote(),
     h('label', { for: id }, label), area, h('p', { id: `${id}-note`, class: 'small' }, `${AI_NOTICE} ${MAX_TEXT} characters at most.`), go, out);
 }
 const goalsBox = apply => aiBox({ id: 'goals', task: 'goals', label: 'Or describe your goals in a sentence or two', button: 'Suggest interests', title: 'Suggested interests', show: (r, out) => {
@@ -146,23 +153,51 @@ function factRow(a, topic) {
     value && src.length ? h('dd', { class: 'small' }, 'Source: ', src.map((s, i) => [i ? '; ' : '', s.text ? `“${s.text}” ` : '', link(s.url, s.url === LIST_PAGE ? 'Awards list' : 'Award page', `for ${a.name}`)])) : null);
 }
 const ASK_TEXT = {
-  not_in_data: () => ["The award data doesn't cover that. ", ASK_ELSE()], no_such_award: () => ["We couldn't match that to an award on Hamilton's list. Try its full name, or search the list below."],
+  not_in_data: () => ["The award data doesn't cover that. ", ASK_ELSE()], no_such_award: () => ["We couldn't match that to an award on Hamilton's list. Try its full name, or ", h('a', { href: '#browse' }, 'search the full list'), '.'],
   eligibility: () => ["This tool can't confirm that you're eligible. Here is what Hamilton's pages say, to go over with ", link(data.meta.compass_url, 'Melissa Welshans', 'in Compass'), '.'],
   chances: () => ["This tool can't predict anyone's chances. ", link(data.meta.compass_url, 'Melissa Welshans', 'in Compass'), ' can help you judge fit.'], essay: () => ["This tool doesn't write or edit applications. ", link(data.meta.compass_url, 'Melissa Welshans', 'in Compass'), ' can help with essays.'],
-  browse: () => ['Use the search and filters below to see awards by deadline, class year and more.'], off_topic: () => ["This tool only answers questions about the awards on Hamilton's list."],
+  browse: () => ['For a complete list, ', h('a', { href: '#match' }, 'answer a few quick questions'), ' to see awards that may fit you, or ', h('a', { href: '#browse' }, 'search and filter every award'), ' by deadline, class year and more.'], off_topic: () => ["This tool only answers questions about the awards on Hamilton's list."],
 };
-const askBox = () => aiBox({ id: 'ask', task: 'ask', label: 'Ask about an award', button: 'Ask', title: 'Answer', show: r => {
+function showAnswer(r) {
   const awards = knownOnly(r.award_ids, data.awards.map(a => a.id)).map(id => data.awards.find(a => a.id === id)), topics = knownOnly(r.topics, TOPICS);
   if (r.kind === 'answer' && !awards.length) return [h('p', {}, topics.includes('nomination') ? NOMINATION_MEANS : ASK_TEXT.no_such_award())];
   const intro = r.kind === 'answer' ? ["From Hamilton's award data. The AI only chose which facts to show, so check that they answer your question."] : (ASK_TEXT[r.kind] || ASK_TEXT.not_in_data)();
-  return [h('p', {}, intro), ...awards.map(a => h('div', { class: 'answer' }, h('h3', {}, a.name), topics.length ? h('dl', {}, topics.map(t => factRow(a, t))) : null,
+  return [h('p', {}, intro), ...awards.map(a => h('div', { class: 'answer' }, h('div', { class: 'head' }, h('h2', {}, a.name), saveButton(a)), topics.length ? h('dl', {}, topics.map(t => factRow(a, t))) : null,
     h('p', { class: 'links' }, a.hamilton_url ? link(a.hamilton_url, 'Hamilton page', `for ${a.name}`) : null, a.official_url ? link(a.official_url, 'Official site', `for ${a.name}`) : null)))];
-} });
+}
+// The chat. Each question is sent on its own: earlier ones are only shown here, and are gone after a refresh.
+const EXAMPLES = ['When is the Truman due?', 'What is the Watson Fellowship?', 'Do I need to be a U.S. citizen for the Udall?', 'What is there for sophomores?'];
+function chatView() {
+  const top = [h('h1', {}, 'Find fellowships worth asking about')];
+  if (!HAS_AI) return [...top, h('p', { class: 'lede' }, 'Answer a few quick questions, or search every award, all on this page.')];
+  if (!ai.on) return [...top, h('p', { class: 'lede' }, 'The chat is switched off right now. You can still ', h('a', { href: '#match' }, 'find your matches'), ' and ', h('a', { href: '#browse' }, 'search every award'), '.')];
+  const log = h('div', { class: 'log', role: 'log', 'aria-label': 'Conversation', tabindex: '0', hidden: true });
+  const area = h('textarea', { id: 'ask', rows: 2, maxlength: MAX_TEXT, placeholder: 'For example: When is the Goldwater due on campus?', 'aria-describedby': 'ask-note', onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } } });
+  const go = h('button', { type: 'button', class: 'primary', onclick: () => send() }, 'Ask');
+  const clear = h('button', { type: 'button', hidden: true, onclick: () => { log.replaceChildren(); log.hidden = clear.hidden = true; examples.hidden = false; area.value = ''; area.focus(); say('Chat cleared.'); } }, 'Clear chat');
+  const examples = h('div', { class: 'examples' }, h('p', { class: 'small' }, 'Or try one of these:'), EXAMPLES.map(q => h('button', { type: 'button', onclick: () => { area.value = q; send(); area.focus(); } }, q)));
+  async function send() {
+    const q = area.value.trim();
+    if (go.getAttribute('aria-disabled')) return;
+    if (q.length < 3) { say('Type a question first.'); return area.focus(); }
+    const mine = h('p', { class: 'you' }, h('span', { class: 'sr' }, 'You asked: '), q), reply = h('div', { class: 'reply' }, h('p', {}, 'Looking that up…'));
+    log.hidden = clear.hidden = false; examples.hidden = true; log.append(mine, reply); area.value = '';
+    const show = () => { log.scrollTop += mine.getBoundingClientRect().top - log.getBoundingClientRect().top - 12; };
+    show(); go.setAttribute('aria-disabled', 'true');
+    const r = await askAi('ask', q);
+    go.removeAttribute('aria-disabled');
+    reply.replaceChildren(...[...(r.error ? [h('p', {}, AI_ERROR[r.error])] : showAnswer(r)), removedNote(r.removed)].filter(Boolean)); show();
+    if (r.error && !area.value) area.value = q; // so it can be sent again
+  }
+  return [...top, h('p', { class: 'lede' }, 'Ask a question here, or keep scrolling to find your matches and see every award.'),
+    h('div', { class: 'ai chat' }, demoNote(), log, h('label', { for: 'ask' }, 'Ask about an award'), area,
+      h('div', { class: 'actions' }, go, clear), examples,
+      h('p', { id: 'ask-note', class: 'small' }, `${AI_NOTICE} Name the award each time, because the chat doesn't remember earlier questions.`))];
+}
 function fillAi() {
-  if (!ai.on) return;
-  const g = $('#goals-slot'), a = $('#ask-slot');
+  const g = $('#goals-slot');
+  if (!ai.on) return g?.replaceChildren();
   if (g && !g.children.length) g.append(goalsBox(add => { profile.interests = [...new Set([...profile.interests, ...add])]; document.querySelectorAll('[name=interest]').forEach(x => { x.checked = profile.interests.includes(x.value); }); if (submitted) drawResults($('#results')); }));
-  if (a && !a.children.length) a.append(askBox());
 }
 
 // ---------- Find my matches ----------
@@ -176,13 +211,13 @@ function select(id, label, options, value, onchange) {
 function matchView() {
   const names = data.concentrations.map(c => c.name), conc = [['', 'Skip this'], ['Undecided', 'Undecided'], ...names.map(n => [n, n])];
   const results = h('section', { id: 'results', 'aria-labelledby': 'results-title' });
-  const changed = () => { if (submitted) drawResults(results); };
+  const changed = () => { if (submitted) drawResults(results); draw('shortlist'); };
   const setConc = () => { profile.concentrations = [...new Set([$('#conc1').value, $('#conc2').value].filter(Boolean))]; changed(); };
   const cit = (k, label) => choice('checkbox', 'citizenship', k, label, profile.citizenship.includes(k), e => {
     profile.citizenship = e.target.checked ? [...profile.citizenship, k] : profile.citizenship.filter(x => x !== k);
     citizenshipSkipped = false; form.querySelector('[value=skip]').checked = false; changed();
   });
-  const form = h('form', { autocomplete: 'off', onsubmit: e => { e.preventDefault(); submitted = true; drawResults(results); const t = $('#results-title'); t.scrollIntoView(); t.focus({ preventScroll: true }); } },
+  const form = h('form', { autocomplete: 'off', onsubmit: e => { e.preventDefault(); submitted = true; drawResults(results); draw('shortlist'); const t = $('#results-title'); t.scrollIntoView(); t.focus({ preventScroll: true }); } },
     question('When do you expect to graduate?', 'most awards are for certain class years.',
       select('grad', 'Graduation year', [['', 'Skip this'], ...gradYearOptions(new Date()).map(o => [o.value, o.label]), ['graduated', 'Already graduated']], profile.gradYear, e => { const v = e.target.value; profile.gradYear = v === '' ? null : v === 'graduated' ? v : Number(v); changed(); })),
     question('What is your concentration?', 'some awards are for certain fields.', h('div', { class: 'row' },
@@ -195,13 +230,12 @@ function matchView() {
     question('What is your GPA? (optional)', 'a few awards have a minimum. A range is enough.', h('div', { class: 'choices' },
       [...Object.entries(GPA_LABEL), ['', 'Prefer not to say']].map(([k, l]) => choice('radio', 'gpa', k, l, k === '' ? false : profile.gpa === k, () => { profile.gpa = k || null; changed(); })))),
     h('div', { class: 'actions' }, h('button', { type: 'submit', class: 'primary' }, 'Show my matches'),
-      h('button', { type: 'button', onclick: () => { profile = emptyProfile(); citizenshipSkipped = false; submitted = false; include.gpa = include.citizenship = false; render(); say('Your answers are cleared.'); } }, 'Clear my answers')));
-  if (submitted) queueMicrotask(() => drawResults(results));
-  return [h('h1', { tabindex: '-1' }, 'Find fellowships worth asking about'),
+      h('button', { type: 'button', onclick: () => { profile = emptyProfile(); citizenshipSkipped = false; submitted = false; include.gpa = include.citizenship = false; draw('match'); draw('shortlist'); $('#match h2').focus(); say('Your answers are cleared.'); } }, 'Clear my answers')));
+  return [h('h2', { class: 'title', tabindex: '-1' }, 'Find my matches'),
     h('p', { class: 'lede' }, 'Five quick questions, and you can skip any of them. Your answers stay in this browser tab and disappear when you refresh or close it. ', h('a', { href: '#privacy' }, 'Where your answers go'), '.'), form, results];
 }
 // What to do once there is a list, in the order the fellowships office suggests.
-const whatNow = () => h('section', { class: 'now', 'aria-labelledby': 'now-title' }, h('h2', { id: 'now-title' }, 'What to do next'), h('ol', {},
+const whatNow = () => h('section', { class: 'now', 'aria-labelledby': 'now-title' }, h('h3', { id: 'now-title' }, 'What to do next'), h('ol', {},
   h('li', {}, 'Add the awards you like to your ', h('a', { href: '#shortlist' }, 'shortlist'), '. It lists their deadlines, and you can print it or add the dates to your calendar.'),
   h('li', {}, "Read each award's own page, then see ", link(RECIPIENTS_PAGE, 'which Hamilton students have won'), ' and what they did.'),
   h('li', {}, link(data.meta.compass_url, 'Book a meeting with Melissa Welshans', 'in Compass'), ', Director of Student Fellowships, and bring your shortlist. For awards that need campus nomination, you have to go through the fellowships office.'),
@@ -215,13 +249,13 @@ function drawResults(box) {
     const yes = list.filter(r => r.interests.length), rest = list.filter(r => !r.interests.length);
     return [yes.length ? cardList(yes, first) : h('p', {}, 'None of these match the interests you chose.'), rest.length ? h('details', { class: 'fold' }, h('summary', {}, `${rest.length} more outside the interests you chose`), cardList(rest, first)) : null];
   };
-  const group = (id, title, text, list, first) => h('section', { class: `group ${id}`, 'aria-labelledby': `g-${id}` }, h('h2', { id: `g-${id}` }, `${title} (${list.length})`), h('p', {}, text), list.length ? block(list, first) : h('p', {}, 'None with your current answers.'));
-  box.replaceChildren(h('h2', { id: 'results-title', tabindex: '-1', class: 'results-title' }, 'Your results'),
+  const group = (id, title, text, list, first) => h('section', { class: `group ${id}`, 'aria-labelledby': `g-${id}` }, h('h3', { id: `g-${id}` }, `${title} (${list.length})`), h('p', {}, text), list.length ? block(list, first) : h('p', {}, 'None with your current answers.'));
+  box.replaceChildren(h('h2', { id: 'results-title', tabindex: '-1', class: 'title' }, 'Your results'),
     h('p', {}, `${plural(fit.length, 'award')} may fit, ${fit.length ? 'and ' : ''}${check.length} ${check.length === 1 ? 'is' : 'are'} worth checking. `, h('strong', {}, 'Confirm details with the official site or the fellowships office.'), ` Data last checked on ${plainDate(data.meta.last_checked)}.`),
     h('p', {}, NOMINATION_MEANS), whatNow(),
-    group('fit', 'Looks like a fit', 'Your answers match every requirement we could check. Read "You\'d also need" for the rest.', fit, 10),
-    group('check', 'Worth checking', "Something is unknown, skipped or close to a cutoff. Don't rule these out yet.", check, 10),
-    h('section', { class: 'group unlikely', 'aria-labelledby': 'g-unlikely' }, h('h2', { id: 'g-unlikely' }, `Likely not a match (${no.length})`),
+    group('fit', 'Looks like a fit', 'Your answers match every requirement we could check. Read "You\'d also need" for the rest.', fit, SHORT),
+    group('check', 'Worth checking', "Something is unknown, skipped or close to a cutoff. Don't rule these out yet.", check, SHORT),
+    h('section', { class: 'group unlikely', 'aria-labelledby': 'g-unlikely' }, h('h3', { id: 'g-unlikely' }, `Likely not a match (${no.length})`),
       later.length ? h('details', { class: 'fold' }, h('summary', {}, `Not yet: ${plural(later.length, 'award')} you could apply for in a later year`), cardList(later, 10)) : null,
       never.length ? h('details', { class: 'fold' }, h('summary', {}, `${plural(never.length, 'award')} that ${never.length === 1 ? "doesn't" : "don't"} seem to fit, with the reasons`), cardList(never, 10)) : null,
       no.length ? null : h('p', {}, 'None with your current answers.')));
@@ -241,19 +275,20 @@ function keep(a, time) {
   if (f.when && f.when !== ({ late: 'upcoming' }[time.state] || time.state)) return false;
   return true;
 }
+const SHORT = 5; // each part of the list starts short, so the rest of the page stays easy to reach
 function browseView() {
   const out = h('div', { id: 'list' });
-  const draw = announce => {
+  const fill = announce => {
     const now = new Date(), rows = data.awards.map(a => ({ award: a, time: timing(a, now) })).filter(r => keep(r.award, r.time)).sort(byDeadline), c = r => card(r.award);
-    const part = (title, text, list) => list.length ? h('section', {}, h('h2', {}, `${title} (${list.length})`), h('p', {}, text), cardList(list, Infinity, c)) : null;
+    const part = (title, text, list) => list.length ? h('section', {}, h('h3', {}, `${title} (${list.length})`), h('p', {}, text), cardList(list, SHORT, c)) : null;
     const is = (...s) => rows.filter(r => s.includes(r.time.state));
     out.replaceChildren(h('p', { class: 'total' }, `Showing ${rows.length} of ${data.awards.length} awards.`),
       ...(!rows.length ? [h('p', {}, 'No awards match. Try removing a filter.')] : filters.sort === 'name'
-        ? [h('h2', {}, 'All awards, A to Z'), ...cardList([...rows].sort((x, y) => x.award.name.localeCompare(y.award.name)), Infinity, c)]
+        ? [h('h3', {}, 'All awards, A to Z'), ...cardList([...rows].sort((x, y) => x.award.name.localeCompare(y.award.name)), SHORT, c)]
         : [part('Coming up', 'Soonest first.', is('upcoming', 'late')), part('Passed this cycle', 'Plan ahead for next year. Dates for next year are not known yet.', is('passed')), part('Deadline not listed', "Hamilton's list has no date for these. Check each official site.", is('unknown'))].filter(Boolean)));
     if (announce) say(`Showing ${rows.length} of ${data.awards.length} awards.`);
   };
-  const set = k => e => { filters[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; draw(true); };
+  const set = k => e => { filters[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; fill(true); };
   let wait;
   const wide = matchMedia('(min-width: 56rem)').matches, opts = o => [['', 'Any'], ...Object.entries(o)];
   const without = (o, k) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k).map(([x, l]) => [x, l[0].toUpperCase() + l.slice(1)]));
@@ -266,11 +301,11 @@ function browseView() {
     select('f-cit', 'Open to', opts({ us: 'U.S. citizens', pr: 'U.S. permanent residents', other: 'Citizens of other countries' }), filters.citizenship, set('citizenship')),
     select('f-sort', 'Sort by', [['deadline', 'Deadline'], ['name', 'Name']], filters.sort, set('sort')),
     choice('checkbox', 'unknown', '1', "Include awards where Hamilton's page doesn't say", filters.unknown, set('unknown')),
-    h('button', { type: 'button', onclick: () => { filters = freshFilters(); render(); $('#q').focus(); say('Filters cleared.'); } }, 'Clear filters')));
-  draw();
-  return [h('h1', { tabindex: '-1' }, 'Browse all awards'), h('p', { class: 'lede' }, NOMINATION_MEANS), h('div', { id: 'ask-slot' }),
+    h('button', { type: 'button', onclick: () => { filters = freshFilters(); draw('browse'); $('#q').focus(); say('Filters cleared.'); } }, 'Clear filters')));
+  fill();
+  return [h('h2', { class: 'title' }, 'Browse all awards'), h('p', { class: 'lede' }, NOMINATION_MEANS),
     h('div', { class: 'browse' }, h('form', { class: 'side', role: 'search', autocomplete: 'off', onsubmit: e => e.preventDefault() },
-      h('div', { class: 'field' }, h('label', { for: 'q' }, 'Search by name or keyword'), h('input', { id: 'q', type: 'search', value: filters.q, oninput: e => { filters.q = e.target.value.trim(); clearTimeout(wait); wait = setTimeout(() => draw(true), 200); } })), panel), out)];
+      h('div', { class: 'field' }, h('label', { for: 'q' }, 'Search by name or keyword'), h('input', { id: 'q', type: 'search', value: filters.q, oninput: e => { filters.q = e.target.value.trim(); clearTimeout(wait); wait = setTimeout(() => fill(true), 200); } })), panel), out)];
 }
 
 // ---------- Shortlist ----------
@@ -280,25 +315,25 @@ function download(name, type, text) {
 }
 function shortlistView() {
   const now = new Date(), rows = data.awards.filter(a => shortlist.has(a.id)).map(a => evaluate(a, profile, ctx())).sort(byDeadline);
-  const title = h('h1', { tabindex: '-1' }, 'Your shortlist'), compass = link(data.meta.compass_url, 'Book a meeting in Compass');
+  const title = h('h2', { class: 'title', tabindex: '-1' }, 'Your shortlist'), compass = link(data.meta.compass_url, 'Book a meeting in Compass');
   if (!rows.length) {
     const fit = submitted ? matchAll(data.awards, profile, ctx()).filter(r => r.group === 'fit') : [];
     return [title, h('p', { class: 'lede' }, 'Nothing here yet. Add awards from your matches or the full list, then print them for a meeting with Melissa Welshans, Director of Student Fellowships.'),
-      h('div', { class: 'actions' }, fit.length ? h('button', { type: 'button', class: 'primary', onclick: () => { fit.forEach(r => shortlist.add(r.award.id)); updateCount(); render(true); } }, `Add the ${plural(fit.length, 'award')} that ${fit.length === 1 ? 'looks' : 'look'} like a fit`) : h('a', { class: 'button primary', href: '#match' }, 'Find my matches'), h('a', { class: 'button', href: '#browse' }, 'Browse all awards'))];
+      h('div', { class: 'actions' }, fit.length ? h('button', { type: 'button', class: 'primary', onclick: () => { fit.forEach(r => shortlist.add(r.award.id)); shortlistChanged(); $('#shortlist h2').focus(); } }, `Add the ${plural(fit.length, 'award')} that ${fit.length === 1 ? 'looks' : 'look'} like a fit`) : h('a', { class: 'button primary', href: '#match' }, 'Find my matches'), h('a', { class: 'button', href: '#browse' }, 'Browse all awards'))];
   }
   const events = calendarEvents(rows.map(r => r.award), now), sheet = h('div', { class: 'sheet' });
-  const draw = () => {
+  const fill = () => {
     const who = profileLines(profile, include);
     sheet.replaceChildren(who.length ? h('p', { class: 'who' }, who.join(' · ')) : '', h('ol', { class: 'picks' }, rows.map(r => {
       const x = shortlistItem(r, include, now);
-      return h('li', {}, h('div', { class: 'head' }, h('h2', {}, x.name), h('button', { type: 'button', class: 'noprint', 'aria-label': `Remove ${x.name}`, onclick: () => { shortlist.delete(r.award.id); updateCount(); render(true); say(`${x.name} removed.`); } }, 'Remove')),
+      return h('li', {}, h('div', { class: 'head' }, h('h3', {}, x.name), h('button', { type: 'button', class: 'noprint', 'aria-label': `Remove ${x.name}`, onclick: () => { shortlist.delete(r.award.id); shortlistChanged(); $('#shortlist h2').focus(); say(`${x.name} removed.`); } }, 'Remove')),
         h('p', {}, h('strong', {}, x.deadline)), x.more.map(m => h('p', { class: 'small' }, m)), h('p', {}, x.nomination),
-        bullets('To confirm', x.confirm, 'h3'), bullets("You'd also need", x.needs, 'h3'), h('p', {}, h('strong', {}, 'Next step: '), x.next),
+        bullets('To confirm', x.confirm, 'h4'), bullets("You'd also need", x.needs, 'h4'), h('p', {}, h('strong', {}, 'Next step: '), x.next),
         h('p', { class: 'links' }, x.links.map((u, i) => link(u, u, `, ${i || !r.award.hamilton_url ? 'official site' : 'Hamilton page'} for ${x.name}`))));
     })), h('p', { class: 'small' }, `Award data last checked on ${plainDate(data.meta.last_checked)}. Confirm details with the official site or the fellowships office.`));
   };
-  draw();
-  const opt = (k, label) => choice('checkbox', `inc-${k}`, k, label, include[k], e => { include[k] = e.target.checked; draw(); });
+  fill();
+  const opt = (k, label) => choice('checkbox', `inc-${k}`, k, label, include[k], e => { include[k] = e.target.checked; fill(); });
   return [title, h('div', { class: 'noprint' }, h('p', { class: 'lede' }, 'Take this to Melissa Welshans, Director of Student Fellowships. ', compass, '.'),
     h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: () => print() }, 'Print or save as PDF'),
       h('button', { type: 'button', onclick: () => download('fellowship-shortlist.txt', 'text/plain;charset=utf-8', shortlistText(rows, profile, include, data.meta, new Date())) }, 'Download as text'),
@@ -310,8 +345,8 @@ function shortlistView() {
 // ---------- Privacy ----------
 // Every statement here has to stay true. Check it again if the hosting, the AI or the data handling changes.
 function privacyView() {
-  const part = (title, ...body) => [h('h2', {}, title), ...body];
-  return [h('h1', { tabindex: '-1' }, 'Where your answers go'),
+  const part = (title, ...body) => [h('h3', {}, title), ...body];
+  return [h('h2', { class: 'title' }, 'Where your answers go'),
     h('p', { class: 'lede' }, "Your answers stay in this browser tab. They aren't sent to HamApps, Hamilton, the fellowships office or other students."),
     ...part('Your answers and shortlist', h('ul', {},
       h('li', {}, 'Your class year, concentration, interests, citizenship and GPA range are matched to awards by code running in your browser. None of it is sent anywhere.'),
@@ -319,7 +354,7 @@ function privacyView() {
       h('li', {}, 'Nothing is saved. Refreshing or closing the page clears your answers and your shortlist. There are no accounts, cookies or visitor tracking.'),
       h('li', {}, 'If you print or download your shortlist, that copy is yours. Your GPA range and citizenship are left out unless you choose to add them.'))),
     ...part('AI help', ai.on
-      ? h('ul', {}, h('li', {}, "AI help is on. If you type in an AI box, that text is sent to an AI model run by Amazon Web Services. Your answers to the questions above it are never sent."),
+      ? h('ul', {}, h('li', {}, "AI help is on. What you type in the chat or the goals box is sent to an AI model run by Amazon Web Services. Your answers under “Find my matches” are never sent."),
         h('li', {}, "We don't save what you type, and the AI service is set not to keep it. Amazon's one stated exception is content its systems flag as possible child sexual abuse material."),
         h('li', {}, 'Before sending, we remove what looks like an email address, phone number, ID number or GPA. That can miss things, so leave out personal details.'), h('li', {}, 'You never have to use it. Everything else works without it.'))
       : h('p', {}, 'AI help is off, so nothing you type is sent to an AI.')),
@@ -327,22 +362,12 @@ function privacyView() {
     ...part('Questions', h('p', { class: 'draft' }, h('strong', {}, 'Draft. '), 'A privacy contact has not been named yet. One will be listed here before launch.'))];
 }
 
-// ---------- Pages ----------
-const VIEWS = { match: [matchView, 'Find my matches'], browse: [browseView, 'Browse all awards'], shortlist: [shortlistView, 'Your shortlist'], privacy: [privacyView, 'Where your answers go'] };
-let current = null;
-function updateCount() { const c = $('#count'); c.hidden = !shortlist.size; c.replaceChildren(String(shortlist.size), h('span', { class: 'sr' }, ' saved')); }
-function render(focus) {
-  $('#view').replaceChildren(...VIEWS[current][0]().filter(Boolean)); fillAi();
-  document.title = `${VIEWS[current][1]} | Fellowship Finder`;
-  document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === `#${current}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (focus) { scrollTo(0, 0); $('h1').focus({ preventScroll: true }); }
-}
-function route(first) {
-  const name = location.hash.slice(1);
-  if (!VIEWS[name] && current) return; // for example, the skip link
-  const next = VIEWS[name] ? name : 'match';
-  if (next === current) return;
-  current = next; render(first !== true);
+// ---------- The page ----------
+const SECTIONS = { chat: chatView, match: matchView, browse: browseView, shortlist: shortlistView, privacy: privacyView };
+function draw(id) { $(`#${id}`).replaceChildren(...SECTIONS[id]().flat(9).filter(Boolean)); if (id === 'match') fillAi(); }
+function updateCount() {
+  const c = $('#count'); c.hidden = !shortlist.size; c.replaceChildren(String(shortlist.size), h('span', { class: 'sr' }, ' saved'));
+  document.body.classList.toggle('has-picks', shortlist.size > 0); // printing then gives the shortlist alone
 }
 try {
   const res = await fetch('data.json'); if (!res.ok) throw new Error();
@@ -350,9 +375,11 @@ try {
   const done = data.awards.filter(a => a.verified).length, d = $('#draft');
   if (done < data.awards.length) { d.hidden = false; d.append(h('strong', {}, 'Draft. '), done ? `The fellowships office has checked ${done} of ${data.awards.length} awards so far.` : 'The fellowships office has not checked these awards yet.'); }
   $('#checked').textContent = `Data last checked on ${plainDate(data.meta.last_checked)}.`;
-  addEventListener('hashchange', () => route());
-  route(true);
-  aiStatus().then(s => { ai = s; if (current === 'privacy') render(); else fillAi(); }); // the page never waits for this
+  $('#view').replaceChildren(...Object.keys(SECTIONS).map(id => h('section', { id })));
+  Object.keys(SECTIONS).forEach(draw); $('#nav-ask').hidden = !HAS_AI;
+  if (SECTIONS[location.hash.slice(1)]) $(location.hash).scrollIntoView();
+  // The page never waits for this, and nothing already typed is lost unless the AI turns out to be off.
+  if (HAS_AI) aiStatus().then(s => { ai = s; if (!ai.on) { draw('chat'); fillAi(); draw('privacy'); } document.querySelectorAll('.demo').forEach(d => { d.hidden = !ai.demo; }); });
 } catch {
   $('#view').replaceChildren(h('p', {}, 'The award list could not load. Refresh the page, or use ', link(LIST_PAGE, "Hamilton's Award Opportunities page"), '.'));
 }

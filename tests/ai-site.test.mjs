@@ -17,15 +17,15 @@ async function open(viewport = { width: 1200, height: 900 }) {
   await page.clock.setFixedTime(new Date('2026-12-25T17:00:00Z')); await page.goto(base); await page.waitForSelector('#goals'); return page;
 }
 const NOTICE = 'This text is sent to an AI service. Please leave out your name, GPA and other personal details.';
-const askQ = async (page, q) => { await page.fill('#ask', q); await page.getByRole('button', { name: 'Ask', exact: true }).click(); await page.waitForSelector('.ai-out h2'); return page.locator('.ai-out').innerText(); };
+const askQ = async (page, q) => { const n = await page.locator('.reply').count(); await page.fill('#ask', q); await page.keyboard.press('Enter'); await page.waitForFunction(n => { const r = document.querySelectorAll('.reply'); return r.length > n && !/Looking that up/.test(r[n].textContent); }, n); return page.locator('.reply').nth(n).innerText(); };
 
 test('questionnaire answers are never in an AI request, even when all are filled in', async () => {
   const page = await open();
   await page.selectOption('#grad', '2028'); await page.selectOption('#conc1', 'Biology'); await page.selectOption('#conc2', 'Music'); await page.getByLabel('U.S. permanent resident').check(); await page.getByLabel('Below 3.3').check(); await page.getByLabel('Language study').check();
   await page.getByRole('button', { name: 'Show my matches' }).click(); await page.locator('.save:visible').first().click();
-  await page.fill('#goals', 'I want to do peace work and teach. My GPA is 3.1, write to jo@hamilton.edu'); await page.getByRole('button', { name: 'Suggest interests' }).click(); await page.waitForSelector('.ai-out h2');
+  await page.fill('#goals', 'I want to do peace work and teach. My GPA is 3.1, write to jo@hamilton.edu'); await page.getByRole('button', { name: 'Suggest interests' }).click(); await page.waitForSelector('.ai-out h3');
   assert.match(await page.locator('.ai-out').innerText(), /we removed what looked like: (email and GPA|GPA and email)/);
-  await page.getByRole('navigation').getByRole('link', { name: 'Browse' }).click(); await askQ(page, 'When is Udall due?');
+  await askQ(page, 'When is Udall due?');
   assert.deepEqual(page.posts.map(r => r.postDataJSON()), [{ task: 'goals', text: 'I want to do peace work and teach. My [GPA removed], write to [email removed]' }, { task: 'ask', text: 'When is Udall due?' }]);
   for (const r of page.posts) { const h = await r.allHeaders(); assert.equal(h.cookie, undefined); assert.equal(h.referer, undefined); assert.equal(new URL(r.url()).search, ''); }
   assert.deepEqual(page.problems, []);
@@ -50,8 +50,8 @@ test('answers come from the award data, with sources', async () => {
 });
 
 test('the privacy page explains the AI when it is on', async () => {
-  const page = await open(); await page.locator('footer').getByRole('link', { name: /Privacy/ }).click(); await page.getByRole('heading', { level: 1, name: 'Where your answers go' }).waitFor();
-  const text = await page.locator('#view').innerText(); assert.match(text, /AI help is on/); assert.match(text, /never sent/); assert.doesNotMatch(text, /AI help is off/);
+  const page = await open(); await page.locator('footer').getByRole('link', { name: /Privacy/ }).click(); await page.getByRole('heading', { level: 2, name: 'Where your answers go' }).waitFor();
+  const text = await page.locator('#privacy').innerText(); assert.match(text, /AI help is on/); assert.match(text, /never sent/); assert.doesNotMatch(text, /AI help is off/);
 });
 
 test('if the AI fails, says off, or returns junk, the rest of the site still works', async () => {
@@ -66,5 +66,15 @@ test('if the AI fails, says off, or returns junk, the rest of the site still wor
 for (const viewport of [{ width: 1200, height: 900 }, { width: 320, height: 640 }]) test(`no accessibility problems found in the AI boxes at ${viewport.width}px`, async () => {
   const page = await open(viewport), check = async () => { const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze(); assert.deepEqual(violations.map(v => `${v.id} ${v.nodes[0].html.slice(0, 140)}`), []); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); };
   await page.fill('#goals', 'peace work'); await page.getByRole('button', { name: 'Suggest interests' }).click(); await page.waitForSelector('[name=suggested]'); await check();
-  await page.getByRole('navigation').getByRole('link', { name: 'Browse' }).click(); await askQ(page, 'When is Udall due and what are the requirements?'); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Answer'); await check();
+  await askQ(page, 'When is Udall due and what are the requirements?'); assert.equal(await page.evaluate(() => document.activeElement.id), 'ask'); await check();
+});
+
+test('the chat is ready on arrival, keeps the conversation, and sends each question alone', async () => {
+  const page = await open(); const box = await page.locator('#ask').boundingBox(); assert.ok(box.y + box.height < 900, 'visible without scrolling');
+  await page.getByRole('button', { name: 'When is the Truman due?' }).click(); await page.waitForFunction(() => /Truman Scholarship/.test(document.querySelector('.reply')?.textContent));
+  assert.match(await askQ(page, 'What fellowships can sophomores list?'), /complete list|couldn't match|doesn't cover/); assert.equal(await page.locator('.you').count(), 2);
+  assert.deepEqual(page.posts.map(r => r.postDataJSON()), [{ task: 'ask', text: 'When is the Truman due?' }, { task: 'ask', text: 'What fellowships can sophomores list?' }]);
+  await page.locator('.reply').first().getByRole('button', { name: /Add to shortlist/ }).click(); assert.match(await page.locator('#shortlist').innerText(), /Truman/);
+  broken = { status: 502, body: { error: 'failed' } }; await askQ(page, 'When is Udall due?'); assert.equal(await page.inputValue('#ask'), 'When is Udall due?'); broken = null;
+  await page.getByRole('button', { name: 'Clear chat' }).click(); assert.equal(await page.locator('.you').count(), 0); assert.deepEqual(page.problems, []);
 });
