@@ -50,7 +50,7 @@ If it says the model does not work under `none`, stop. Do not loosen the setting
 node scripts/ai-preflight.mjs proj_XXXX --usage
 ```
 
-**Then check accuracy.** This sends 52 made-up questions and compares the replies with answers written beforehand. It costs about 6 cents:
+**Then check accuracy.** This sends 63 made-up questions and compares the replies with answers written beforehand. It costs about 7 cents:
 
 ```
 node scripts/ai-accuracy.mjs proj_XXXX
@@ -89,12 +89,11 @@ A question costs about $0.0013, or roughly $1.30 per 1,000 questions, so $10 cov
 
 ## Accuracy so far
 
-On December 31, 2026, three runs of the 52 questions scored 51, 49 and 47. Replies vary slightly from run to run.
+On January 1, 2027, two runs of the 63 questions scored 63 and 62. Replies vary slightly from run to run. The one miss suggested two extra interests for "Looking for an internship at a museum"; students can untick extras.
 
-- **Reliable so far:** in these runs it handled every essay, odds and made-up-award question as expected, and showed no award that isn't in the data.
-- **Usual misses:** saying a fact is not in the data when a topic covers it, or not connecting "teaching English in Japan" with the JET program.
-- **One to watch:** asked "What fellowships are there for sophomores?", it sometimes shows a few awards instead of pointing to the filters, which could look like the full list.
-- **How the test was made:** the instructions were adjusted once, after a first run of 35 out of 40, and 12 more questions were added then. Two expected answers were later corrected, because the award data has no dollar amounts for Udall or Beinecke. The first two scores include that correction.
+- **Treat this as a good sign, not proof.** The instructions were adjusted after seeing earlier misses on many of these same questions, so new questions may do a little worse.
+- **Earlier runs:** the first scored 35 of 40, and the next version 47 to 51 of 52. Those exposed partial lists, which are now sent to the filters by a rule in `server/handler.js`, and goal suggestions that were too broad, which the test now counts as misses.
+- **Corrected answers:** two expected answers were changed, because the award data has no dollar amounts for Udall or Beinecke.
 
 ## Changing the model
 

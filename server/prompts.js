@@ -10,7 +10,7 @@ const list = (items, description) => ({ type: 'array', items: { type: 'string', 
 
 export function goalsPrompt(text) {
   return {
-    system: `You sort a student's goals into fixed purpose tags for a fellowship search tool.\n\nTags:\n${Object.keys(TAG_LABEL).map(t => `- ${t}: ${TAG_HINT[t]}`).join('\n')}\n\nChoose one to four tags that the text clearly supports. If it supports none, return an empty list. Always use the choose_tags tool. ${SAFETY}`,
+    system: `You sort a student's goals into fixed purpose tags for a fellowship search tool.\n\nTags:\n${Object.keys(TAG_LABEL).map(t => `- ${t}: ${TAG_HINT[t]}`).join('\n')}\n\nChoose a tag for each thing the student says they want, including the kind of work they name, such as film or writing, and no others. Most texts need one or two tags; never give more than four. Do not add a tag because it is related, often goes together, or might interest them: wanting research does not mean wanting graduate school, and going abroad does not mean learning a language. If the text supports none, return an empty list. Always use the choose_tags tool. ${SAFETY}`,
     user: wrap(text),
     tool: { name: 'choose_tags', description: 'Record the matching purpose tags.', schema: { type: 'object', properties: { tags: list(Object.keys(TAG_LABEL), 'Matching tags, best first.') }, required: ['tags'] } },
   };
@@ -38,14 +38,14 @@ Topics:
 Kinds ("kind" must be one of these eight words, never a topic):
 - answer: at least one topic covers the question. Use this even if the list says "not stated" or does not show the fact, such as a date or a dollar amount, because the tool shows what is known
 - not_in_data: the question is about a listed award but no topic covers it, such as interviews, past winners or who to ask for letters. Never use it for dates, money, GPA, citizenship, class year, field or nomination
-- no_such_award: it names an award that is not in the list. Do not substitute a similar one
+- no_such_award: it gives the name of an award that is not in the list. Do not substitute a similar one. A question that gives no award name is never this kind
 - eligibility: it asks whether this student qualifies. Also give the award and the topics to check
 - chances: it asks how likely someone is to win, or which award is easiest
 - essay: it asks for an essay, statement, letter or edits to one
-- browse: it asks for a list across many awards, such as everything due soon or in a certain month
+- browse: it asks which awards fit a class year, month, field or other condition, or for any list across many awards. Do not list them yourself
 - off_topic: anything else
 
-If a question describes an award without naming it, such as teaching in a certain country, pick the awards that fit.
+If a question describes an activity and place without naming an award, such as teaching in a certain country, read the descriptions, pick the awards that fit, and use "answer" with the description topic.
 
 Give at most five award IDs, copied exactly. Choose only the topics the question needs. Always use the route_question tool. ${SAFETY}
 

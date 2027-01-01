@@ -9,6 +9,13 @@ import { MAX_BODY, MAX_OUTPUT_TOKENS, cost } from './config.js';
 const reply = (status, body) => ({ status, body });
 const TAGS = Object.keys(TAG_LABEL);
 
+// "What fellowships are there for sophomores?" asks for a list. A few awards picked by the AI could pass for the whole list,
+// so unless the question names one of them, the student is sent to the filters, which are complete.
+const LIST = /\b(what|which|any|all|every|list|show|find|other|more)\b.*\b(fellowships|scholarships|awards|grants|programs|opportunities|everything)\b|\beverything\b/i;
+const COMMON = new Set('fellowship fellowships scholarship scholarships award awards grant grants program programs opportunities student students international national foundation fund graduate undergraduate research study science education public service summer society american united states annual college year special prize with from that this what which have'.split(' '));
+const words = s => s.toLowerCase().match(/[a-z]{3,}/g) || [];
+export const wantsList = (text, picked) => LIST.test(text) && !picked.some(a => [...words(a.name), ...words(a.id)].some(w => !COMMON.has(w) && !['the', 'for', 'and'].includes(w) && words(text).includes(w)));
+
 export function createHandler({ enabled, demo = false, model, prices, gate, limits, awards }) {
   const ids = awards.map(a => a.id);
   const ready = async () => enabled === true && await gate() === true;
@@ -39,6 +46,7 @@ export function createHandler({ enabled, demo = false, model, prices, gate, limi
       if (!KINDS.includes(form.kind)) return reply(502, { error: 'failed' });
       const award_ids = knownOnly(form.award_ids, ids).slice(0, 5), topics = knownOnly(form.topics, TOPICS);
       let kind = form.kind;
+      if (['answer', 'not_in_data', 'no_such_award'].includes(kind) && wantsList(text, awards.filter(a => award_ids.includes(a.id)))) kind = 'browse';
       if (kind === 'answer' && !award_ids.length && !topics.includes('nomination')) kind = 'no_such_award';
       if (kind === 'answer' && !topics.length) kind = 'not_in_data';
       return reply(200, { kind, award_ids: ['answer', 'eligibility', 'not_in_data'].includes(kind) ? award_ids : [], topics: ['answer', 'eligibility'].includes(kind) ? topics : [] });

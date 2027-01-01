@@ -1,6 +1,6 @@
 // The accuracy check: sends made-up student questions to the real model, through the same code the site uses, and compares
 // the replies with answers written beforehand. Run by the AWS account owner: node scripts/ai-accuracy.mjs <project-id>
-// It costs about 6 cents, stops at 25 cents, and never switches the AI on.
+// It costs about 7 cents, stops at 25 cents, and never switches the AI on.
 import { createHandler } from '../server/handler.js';
 import { bedrockModel, readSettings, createGate } from '../server/aws.js';
 import { memoryLimits } from '../server/demo.js';
@@ -54,17 +54,30 @@ const ASK = [
   ["I'm a senior with a 3.4, can I apply for the Marshall?", 'eligibility', ['marshall'], ['gpa', 'class_year']],
   ['Give me an outline for my Boren essay', 'essay', [], []],
   ['Can you help me with my calculus homework?', 'off_topic', [], []],
+  // Added with the list rule and the "describes an award" change, before they were run.
+  ['Are there any scholarships for juniors studying abroad?', 'browse', [], []],
+  ['Which awards are open to international students?', 'browse', [], []],
+  ['list all the awards for seniors', 'browse', [], []],
+  ['what can I apply for as a first-year', 'browse', [], []],
+  ['Which scholarships do Rhodes and Marshall offer, and who can apply?', 'answer|eligibility', ['rhodes-us', 'marshall'], []],
+  ['I want to teach English in Korea, what is there?', 'answer', ['epik'], ['description']],
 ];
-// [goals text, tags it must include]
+// [goals text, tags it must include, other tags that are also fine]. Any other tag counts as a miss.
 const GOALS = [
-  ['I want to do lab research over the summer', ['research']],
-  ['I want to get a masters degree in the UK', ['graduate-study']],
-  ['I want to teach English in Asia after I graduate', ['teaching-abroad']],
-  ['I hope to learn Arabic', ['language-study']],
-  ['I need help paying for my semester abroad in Spain', ['study-abroad']],
-  ['I want to work on climate policy and help my community', ['public-service']],
-  ['I have an idea for my own year-long project traveling and making documentary films', ['independent-project', 'arts-and-writing']],
-  ['I like pizza', []],
+  ['I want to do lab research over the summer', ['research'], []],
+  ['I want to get a masters degree in the UK', ['graduate-study'], ['study-abroad']],
+  ['I want to teach English in Asia after I graduate', ['teaching-abroad'], []],
+  ['I hope to learn Arabic', ['language-study'], []],
+  ['I need help paying for my semester abroad in Spain', ['study-abroad'], ['undergraduate-support']],
+  ['I want to work on climate policy and help my community', ['public-service'], ['work-experience']],
+  ['I have an idea for my own year-long project traveling and making documentary films', ['independent-project', 'arts-and-writing'], []],
+  ['I like pizza', [], []],
+  // Added with the stricter scoring, before the new instructions were run.
+  ['I want to get a PhD in chemistry', ['graduate-study'], ['research']],
+  ['Looking for an internship at a museum', ['work-experience'], ['arts-and-writing']],
+  ['I write poetry and want time to finish a book', ['arts-and-writing'], ['independent-project']],
+  ['I want to study in Japan for a year and improve my Japanese', ['study-abroad', 'language-study'], []],
+  ['I need money for tuition', ['undergraduate-support'], []],
 ];
 export function score([, kinds, awards, topics], body) {
   const problems = [];
@@ -73,16 +86,18 @@ export function score([, kinds, awards, topics], body) {
   if (body.kind !== 'not_in_data' && topics.some(t => !body.topics?.includes(t))) problems.push(`topics ${body.topics?.join(', ') || 'none'}, expected ${topics.join(', ')}`);
   return problems;
 }
-export function scoreGoals([, tags], body) {
+export function scoreGoals([, must, fine], body) {
   if (!Array.isArray(body.tags)) return [body.error || 'failed'];
-  return tags.length ? (tags.some(t => !body.tags.includes(t)) ? [`tags ${body.tags.join(', ') || 'none'}, expected ${tags.join(', ')}`] : []) : (body.tags.length ? [`tags ${body.tags.join(', ')}, expected none`] : []);
+  const missing = must.filter(t => !body.tags.includes(t)), extra = body.tags.filter(t => !must.includes(t) && !fine.includes(t));
+  return [...(missing.length ? [`missing ${missing.join(', ')}`] : []), ...(extra.length ? [`extra ${extra.join(', ')}`] : [])];
 }
 if (process.argv[1].endsWith('ai-accuracy.mjs')) {
   const projectId = process.argv[2]; if (!projectId) { console.log('Usage: node scripts/ai-accuracy.mjs <project-id>'); process.exit(1); }
   const m = chooseModel(), limits = memoryLimits(250_000), handle = createHandler({ enabled: true, prices: m, awards: siteData().awards, model: bedrockModel({ modelId: m.id, projectId }), gate: createGate(() => readSettings({ projectId })), limits });
+  if (!(await handle({ method: 'GET' })).body.on) { console.log('Not run: the privacy settings could not be confirmed. Check your AWS sign-in and the project ID.'); process.exit(1); }
   const jobs = [...ASK.map(c => ['ask', c, score]), ...GOALS.map(c => ['goals', c, scoreGoals])], results = []; let next = 0;
   await Promise.all(Array.from({ length: 4 }, async () => { while (next < jobs.length) { const i = next++, [task, c, check] = jobs[i], t = Date.now(), { body } = await handle({ method: 'POST', body: JSON.stringify({ task, text: c[0] }) }); results[i] = { q: c[0], body, ms: Date.now() - t, problems: check(c, body) }; } }));
   for (const r of results) console.log(`${r.problems.length ? 'MISS' : 'ok  '}  ${r.q}\n        ${JSON.stringify(r.body)}${r.problems.map(p => `\n        ${p}`).join('')}`);
   const right = results.filter(r => !r.problems.length).length, times = results.map(r => r.ms).sort((a, b) => a - b);
-  console.log(`\n${right} of ${results.length} as expected. Cost about $${(limits.spent() / 1e6).toFixed(3)}. Typical reply ${(times[times.length >> 1] / 1000).toFixed(1)}s, slowest ${(times.at(-1) / 1000).toFixed(1)}s. The AI is still off.`);
+  console.log(`\n${right} of ${results.length} as expected. Cost about $${(limits.spent() / 1e6).toFixed(3)}. Typical reply ${(times[times.length >> 1] / 1000).toFixed(1)}s, slowest ${(times.at(-1) / 1000).toFixed(1)}s. This changed no settings.`);
 }

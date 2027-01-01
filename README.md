@@ -15,7 +15,7 @@ Every push to `main` updates the preview, usually within a few minutes. If a tes
 | 1 | Award data | Drafted, waiting for the fellowships office's review |
 | 2 | Browse, questionnaire and shortlist | Built, waiting for review |
 | 3 | Optional AI help | Built, and on for the preview site (OpenAI's gpt-oss-120b on Amazon Bedrock) |
-| 4 | Accuracy check | First runs done: 47 to 51 of 52 made-up questions handled as expected |
+| 4 | Accuracy check | Latest runs: 62 and 63 of 63 made-up questions handled as expected |
 | 5 | Privacy, accessibility and launch | Privacy page drafted, needs a named contact |
 
 ## See the site
@@ -41,7 +41,7 @@ The AI boxes are off on your computer, and on for the preview. To see them here 
 
 ## How the AI help works
 
-A student can describe their goals, or ask a question such as "When is the Goldwater due?" The AI only picks which awards and which stored facts fit. Our code then shows those facts from the award data, so the AI never writes a date, a rule or an essay.
+A student can describe their goals, or ask a question such as "When is the Goldwater due?" The AI only picks which awards and which stored facts fit. Our code then shows those facts from the award data, so the AI never writes a date, a rule or an essay. Questions that ask for a list, such as "What is there for sophomores?", go to the search filters, because a few awards picked by the AI could look like the full list.
 
 - **Model:** gpt-oss-120b, an open-weight OpenAI model, run by Amazon Bedrock in Ohio (`us-east-2`).
 - **Privacy:** personal details such as emails and GPAs are removed first. The AI turns itself off unless Amazon's data retention setting is "none".
@@ -90,7 +90,7 @@ npm test
 | `npm run build:server` | Bundles the AI function. Run it again whenever the award data changes. It deploys nothing |
 | `npm run build` | Checks the data, then writes the finished site to `dist/`. It publishes nothing |
 | `npm run ai:preflight -- PROJECT-ID` | Checks the AI's privacy settings and sends one test question. Needs AWS access |
-| `npm run ai:accuracy -- PROJECT-ID` | Sends 52 made-up questions to the real AI and scores the replies. Needs AWS access and costs about 6 cents |
+| `npm run ai:accuracy -- PROJECT-ID` | Sends 63 made-up questions to the real AI and scores the replies. Needs AWS access and costs about 7 cents |
 | `npm run check` | Checks that values are allowed, quotes appear on Hamilton's pages, and the data matches the list page |
 | `npm test` | Runs every test: data, spreadsheet, matching rules, the AI function, and the site in a real browser |
 | `npm run gaps` | Rewrites `gaps-report.md` from the data. Run `npm run links` first on a new computer |

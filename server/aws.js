@@ -31,8 +31,9 @@ export function bedrockModel({ modelId, projectId, call = mantle() }) {
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
       tools: [{ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.schema } }], tool_choice: { type: 'function', function: { name: tool.name } },
     } });
-    const use = r.choices?.[0]?.message?.tool_calls?.find(c => c.function?.name === tool.name);
-    let form = null; try { form = JSON.parse(use.function.arguments); } catch { /* no usable form */ }
+    // The model sometimes writes the filled-in form as its message instead of using the tool. Either way, handler.js checks every value.
+    const message = r.choices?.[0]?.message, use = message?.tool_calls?.find(c => c.function?.name === tool.name);
+    let form = null; try { form = JSON.parse(use ? use.function.arguments : message.content); } catch { /* no usable form */ }
     return { form, inputTokens: r.usage?.prompt_tokens, outputTokens: r.usage?.completion_tokens };
   };
 }

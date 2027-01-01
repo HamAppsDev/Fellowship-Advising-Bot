@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { siteData } from '../scripts/site-data.mjs';
 import { preflight, usageCheck } from '../scripts/ai-preflight.mjs';
-import { createHandler } from '../server/handler.js';
+import { createHandler, wantsList } from '../server/handler.js';
 import { bedrockModel, mantle, readSettings, createGate, settingsAreSafe, readUsage, usageLimits } from '../server/aws.js';
 import { MODELS, chooseModel } from '../server/config.js';
 import { askPrompt, goalsPrompt } from '../server/prompts.js';
@@ -46,6 +46,13 @@ test('unknown tags, awards, topics and kinds from the model are dropped', async 
   assert.deepEqual((await setup({ kind: 'chances', award_ids: ['udall'], topics: ['description'] }).send(ask('will I win'))).body, { kind: 'chances', award_ids: [], topics: [] });
 });
 
+test('a list question goes to the filters, never to a few awards that look like the whole list', async () => {
+  const pick = { kind: 'answer', award_ids: ['goldwater', 'udall'], topics: ['class_year'] }, kind = async q => (await setup(pick).send(ask(q))).body;
+  for (const q of ['What fellowships are there for sophomores?', 'which awards are due in February', 'Show me everything due in January', 'any other scholarships for juniors?']) assert.deepEqual(await kind(q), { kind: 'browse', award_ids: [], topics: [] }, q);
+  for (const q of ['When is the Goldwater due?', 'Which class years can apply for the Udall and Goldwater scholarships?', 'What scholarships does the Udall foundation give?']) assert.equal((await kind(q)).kind, 'answer', q);
+  assert.equal(wantsList('What is the Watson Fellowship?', []), false);
+});
+
 test('the prompt has public award data and no dates', () => {
   const p = askPrompt('hi', awards); for (const a of awards) assert.ok(p.system.includes(a.id));
   assert.doesNotMatch(p.system, /202[67]-\d\d|\d+\/\d+\/\d\d/); assert.match(goalsPrompt('hi').system, /untrusted/);
@@ -71,6 +78,12 @@ test('every request to Amazon names our project, the exact model and one Region,
   assert.match(sent[0].headers.authorization, /SignedHeaders=[^,]*openai-project/); assert.equal(body.model, 'openai.gpt-oss-120b'); assert.equal(body.store, false); assert.ok(body.max_completion_tokens > 0);
   for (const p of [undefined, '', 'default']) { assert.throws(() => bedrockModel({ modelId, projectId: p, call })); await assert.rejects(readSettings({ projectId: p, call, client: {} })); }
   for (const m of ['us.openai.gpt-oss-120b', 'constructor']) assert.throws(() => chooseModel(m));
+});
+
+test('a form written as a plain message is read too, and anything else is refused', async () => {
+  const run = content => bedrockModel({ modelId: 'x', projectId: 'proj_test123', call: async () => ({ choices: [{ message: { content } }] }) })(askPrompt('hi', awards));
+  assert.equal((await run('{"kind":"off_topic","award_ids":[],"topics":[]}')).form.kind, 'off_topic');
+  for (const bad of ['Paris is the capital.', null, undefined]) assert.equal((await run(bad)).form, null);
 });
 
 test('settings are read from the same project, and an Amazon error never repeats what was typed', async () => {
