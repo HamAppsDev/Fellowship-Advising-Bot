@@ -161,7 +161,7 @@ test('the function may call only the model in config.js, and the budget cutoff b
 });
 
 test('the function has no database and no permission to write logs', () => {
-  const t = fs.readFileSync('infra/template.yaml', 'utf8'); assert.doesNotMatch(t, /dynamodb|logs:|s3:/i); assert.match(t, /ReservedConcurrentExecutions: 2/);
+  const t = fs.readFileSync('infra/template.yaml', 'utf8'); assert.doesNotMatch(t, /dynamodb|logs:|s3:/i); assert.match(t, /ReservedConcurrentExecutions: 5/);
   assert.doesNotMatch(fs.readFileSync('server/aws.js', 'utf8') + fs.readFileSync('package.json', 'utf8'), /dynamo/i);
 });
 

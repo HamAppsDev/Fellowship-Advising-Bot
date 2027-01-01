@@ -78,9 +78,9 @@ Resources:
       Role: !GetAtt Role.Arn
       MemorySize: 256
       Timeout: 20
-      # At most two copies at once. This bounds overspending while usage counts catch up, and keeps the AI from using
+      # At most five copies at once. This bounds overspending while usage counts catch up, and keeps the AI from using
       # up the Lambda capacity that other HamApps sites share.
-      ReservedConcurrentExecutions: 2
+      ReservedConcurrentExecutions: 5
       TracingConfig: { Mode: PassThrough }
       Environment:
         Variables:

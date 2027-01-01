@@ -78,3 +78,8 @@ test('the chat is ready on arrival, keeps the conversation, and sends each quest
   broken = { status: 502, body: { error: 'failed' } }; await askQ(page, 'When is Udall due?'); assert.equal(await page.inputValue('#ask'), 'When is Udall due?'); broken = null;
   await page.getByRole('button', { name: 'Clear chat' }).click(); assert.equal(await page.locator('.you').count(), 0); assert.deepEqual(page.problems, []);
 });
+
+test('a busy reply from Amazon is tried again instead of shown as an error', async () => {
+  const page = await open(); broken = { status: 429, body: {} }; setTimeout(() => { broken = null; }, 1200);
+  await page.clock.resume(); assert.match(await askQ(page, 'When is Udall due?'), /February 3, 2027/); assert.ok(page.posts.length >= 2);
+});

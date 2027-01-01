@@ -12,13 +12,13 @@ For the person who owns the AWS account. The site works fully without this. As o
 | Piece | What it does |
 |---|---|
 | Bedrock project | Holds the "keep nothing" setting for this tool only |
-| Lambda function with its own web address | Receives the typed text and asks the model. It has no permission to write logs. At most two copies run at once |
+| Lambda function with its own web address | Receives the typed text and asks the model. It has no permission to write logs. At most five copies run at once, and the page retries for a few seconds if all are busy |
 | Role | Can call one model (gpt-oss-120b) in that one project, and read the settings and usage counts it checks |
 | Budget | Emails you at 50% and 90%, and blocks the AI at 100% |
 
 There is no database, and our code stores nothing. To know what has been spent, the function reads the request and token counts that Amazon keeps automatically. They contain no text and nothing about visitors.
 
-None of this changes settings that other HamApps projects use. It does set aside two of the account's Lambda "concurrency" slots, out of the pool hamapps.dev also uses. That also keeps heavy AI use from slowing hamapps.dev. AWS requires 100 slots to stay unreserved, so on a new account with a small quota, step 4 can fail until AWS raises it.
+None of this changes settings that other HamApps projects use. It does set aside five of the account's Lambda "concurrency" slots, out of the pool hamapps.dev also uses. That also keeps heavy AI use from slowing hamapps.dev. AWS requires 100 slots to stay unreserved, so on a new account with a small quota, step 4 can fail until AWS raises it.
 
 ## Steps
 
@@ -75,7 +75,7 @@ $env:AI_ENDPOINT = "https://THE-FUNCTION-URL/"; npm run build
 - **Yourself:** in the AWS Lambda console, set `AI_ENABLED` to `false`, or deploy again with `AiEnabled=false`. The boxes disappear the next time someone loads the page.
 - **Automatically:** the AI goes off if any of these happens:
   - The project's retention is no longer `none`, or invocation logging is turned on. The function rechecks every minute.
-  - The estimated cost reaches the monthly limit, or the day's request limit is reached. Amazon's counts lag a little, so spending could pass the limit slightly. We expect less than a dollar, but AWS does not publish the delay.
+  - The estimated cost reaches the monthly limit, or the day's request limit is reached. Amazon's counts lag a little, so spending could pass the limit slightly. We expect no more than about $2 even in a sudden flood of requests, but AWS does not publish the delay.
   - The usage counts cannot be read.
   - AWS billing reaches the monthly limit. This is a backup, because billing data can be hours late. It counts all Bedrock spending in the account, including other projects and anything AWS credits pay for.
 
