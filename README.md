@@ -41,13 +41,18 @@ The AI boxes are off on your computer, and on for the preview. To see them here 
 
 ## How the page works
 
-Everything is on one page, in this order: a chat to ask about awards, a short questionnaire that finds matches, the full list with filters, the shortlist, and the privacy details. The menu jumps to each part. If the AI is off, the chat is replaced by a short note and the rest still works.
+It is one short page. A student can:
 
-The chat answers each question on its own and does not remember earlier ones, so students should name the award each time.
+1. Ask a question in the bar at the top.
+2. Tap a class year and citizenship, and optionally pick an interest, concentration and GPA range. The awards that might fit appear straight away.
+3. Open an award to see "Can I apply?", "When is it due?" and "What do I do?" in a side panel.
+4. Save awards, then print the shortlist or add its dates to a calendar.
+
+Each question is answered on its own, so students should name the award each time. If the AI is off, everything else still works.
 
 ## How the AI help works
 
-A student can describe their goals, or ask a question such as "When is the Goldwater due?" The AI only picks which awards and which stored facts fit. Our code then shows those facts from the award data, so the AI never writes a date, a rule or an essay. Questions that ask for a list, such as "What is there for sophomores?", go to the search filters, because a few awards picked by the AI could look like the full list.
+A student can ask a question such as "When is the Goldwater due?" The AI only picks which awards and which stored facts fit. Our code then shows those facts from the award data, so the AI never writes a date, a rule or an essay. Questions that ask for a list, such as "What is there for sophomores?", set the year on the page and show the full matching list, because a few awards picked by the AI could look like the full list.
 
 - **Model:** gpt-oss-120b, an open-weight OpenAI model, run by Amazon Bedrock in Ohio (`us-east-2`).
 - **Privacy:** personal details such as emails and GPAs are removed first. The AI turns itself off unless Amazon's data retention setting is "none".

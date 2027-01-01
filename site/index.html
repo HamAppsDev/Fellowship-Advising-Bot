@@ -12,29 +12,40 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to main content</a>
-<header class="top">
-  <div class="wrap top-row">
-    <a class="brand" href="#main">Fellowship Finder</a>
-    <nav aria-label="Main">
-      <a href="#chat" id="nav-ask" hidden>Ask</a>
-      <a href="#match">Find my matches</a>
-      <a href="#browse">Browse all</a>
-      <a href="#shortlist">Shortlist <span id="count" class="count" hidden></span></a>
-    </nav>
+<a class="skip" href="#picker">Skip to the awards</a>
+<header class="hero">
+  <div class="wrap">
+    <div class="bar"><p class="id"><span class="brand">Fellowship Finder</span> <span class="tagline">Unofficial student project. <span id="draft"></span></span></p><button type="button" id="open-shortlist" class="short">Shortlist <span id="count">0</span></button></div>
+    <h1>Find a fellowship you can apply for</h1>
+    <div id="ask-area" hidden>
+      <form id="ask-form" autocomplete="off"><label class="sr" for="ask">Ask a question about an award</label><input id="ask" type="text" placeholder="Ask about any award" aria-describedby="ask-note"><button type="submit" id="ask-go" class="gold">Ask</button></form>
+      <div class="try"><button type="button">When is the Truman due?</button><button type="button">What is the Watson Fellowship?</button><button type="button">What is there for sophomores?</button></div>
+      <p id="demo" hidden>Demo mode: practice replies from simple keyword matching, not a real AI.</p>
+      <div id="answer" hidden><div id="answer-body" role="status"></div><button type="button" id="answer-close" class="plain">Close answer</button></div>
+      <p id="ask-note"></p>
+    </div>
   </div>
 </header>
-<aside class="disclaimer" aria-label="About this site"><span class="wrap">An unofficial student project by HamApps, made at the request of the Director of Student Fellowships. Not an official Hamilton College website.</span></aside>
-<main id="main" tabindex="-1" class="wrap">
-  <p id="draft" class="draft" hidden></p>
-  <div id="view"><p>Loading awards…</p></div>
+<main id="main" class="wrap" tabindex="-1">
+  <p id="loading">Loading awards…</p>
+  <div id="app" hidden>
+    <section id="picker" aria-label="About you" tabindex="-1"></section>
+    <section aria-labelledby="results-title">
+      <div class="results-head"><div><h2 id="results-title"></h2><p id="hint" class="small"></p></div><div class="find"><label class="sr" for="q">Search awards by name or keyword</label><input id="q" type="search" placeholder="Search by name or keyword"></div></div>
+      <div class="controls"><div id="tabs" role="group" aria-label="Which awards to show"><button type="button" id="tab-fit"></button><button type="button" id="tab-no"></button><button type="button" id="tab-all"></button></div><button type="button" id="reset" class="plain">Start over</button></div>
+      <ul id="cards"></ul>
+      <p id="none" hidden>No awards match. Try removing a choice or changing your search.</p>
+      <button type="button" id="more"></button>
+    </section>
+    <section class="todo" aria-labelledby="todo-title"><h2 id="todo-title">Found something? Do this next</h2><ol id="todo"></ol></section>
+  </div>
   <noscript><p>This tool needs JavaScript. You can see every award on <a href="https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards">Hamilton's Award Opportunities page</a>.</p></noscript>
 </main>
-<div id="status" class="sr" role="status"></div>
 <footer class="wrap">
-  <p id="checked"></p>
-  <p><a href="#privacy">Privacy: where your answers go</a></p>
-  <p>This tool adds to the fellowships office's website and advising. It can't tell you that you are definitely eligible.</p>
+  <p>An unofficial student project by HamApps, made at the request of the Director of Student Fellowships. Not an official Hamilton College website.</p>
+  <p>This tool can't tell you that you are definitely eligible. <span id="checked"></span> <button type="button" id="open-privacy" class="plain">Privacy: where your answers go</button></p>
 </footer>
+<dialog id="panel" aria-labelledby="panel-title"><button type="button" id="panel-close">Close</button><div id="panel-body"></div></dialog>
+<div id="status" class="sr" role="status"></div>
 </body>
 </html>
