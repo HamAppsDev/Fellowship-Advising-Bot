@@ -14,8 +14,8 @@ Every push to `main` updates the preview, usually within a few minutes. If a tes
 |---|---|---|
 | 1 | Award data | Drafted, waiting for the fellowships office's review |
 | 2 | Browse, questionnaire and shortlist | Built, waiting for review |
-| 3 | Optional AI help | Built, tested with the real AI (OpenAI's gpt-oss-120b on Amazon Bedrock), and switched off |
-| 4 | Accuracy check | First runs done: 47 to 51 of 52 made-up questions handled as expected. Waiting for a decision to switch on |
+| 3 | Optional AI help | Built, and on for the preview site (OpenAI's gpt-oss-120b on Amazon Bedrock) |
+| 4 | Accuracy check | First runs done: 47 to 51 of 52 made-up questions handled as expected |
 | 5 | Privacy, accessibility and launch | Privacy page drafted, needs a named contact |
 
 ## See the site
@@ -27,7 +27,7 @@ npm start
 
 Then open <http://localhost:4173>. Only your computer can reach it. Press Ctrl+C in the terminal to stop it. After changing a file, refresh the page.
 
-The AI boxes are off, here and on the preview. To see them with practice replies, run `npm run start:demo` instead. It uses keyword matching, not a real AI, and sends nothing outside your computer.
+The AI boxes are off on your computer, and on for the preview. To see them here with practice replies, run `npm run start:demo` instead. It uses keyword matching, not a real AI, and sends nothing outside your computer.
 
 ## Start here
 
@@ -57,7 +57,7 @@ site/       The website. match.js holds the matching rules, format.js the dates,
 server/     The AI function: handler.js makes the decisions, prompts.js instructs the
             model, aws.js talks to Amazon, and demo.js is the practice stand-in.
 infra/      AWS templates. hosting.yaml is the preview site, github-deploy-role.yaml lets GitHub
-            update it, and template.yaml is the AI function (deployed, switched off).
+            update it, and template.yaml is the AI function (deployed and on).
 docs/       Guides.
 data/       awards.json is the master copy. The spreadsheet is made from it.
             concentrations.json lists Hamilton's concentrations and our field groups.

@@ -1,6 +1,6 @@
 # Switching on the AI help
 
-For the person who owns the AWS account. The site works fully without this. As of December 31, 2026, steps 1 to 4 are done and the AI is switched off. Only step 5 is left.
+For the person who owns the AWS account. The site works fully without this. As of January 1, 2027, all the steps are done and the AI is on for the preview site. Follow them again to move it to another address.
 
 ## Before you start
 
@@ -64,7 +64,7 @@ aws cloudformation package --template-file infra/template.yaml --s3-bucket YOUR-
 aws cloudformation deploy --template-file build/packaged.yaml --stack-name fellowship-finder-ai --capabilities CAPABILITY_IAM --region us-east-2 --parameter-overrides BedrockProjectId=proj_XXXX MonthlyLimitUsd=DOLLARS AlertEmail=YOU@EXAMPLE.COM SiteOrigin=https://hamapps.dev AiEnabled=false
 ```
 
-**5. Switch it on**, once the accuracy check has passed. Run the deploy command again with `AiEnabled=true`. Then rebuild the site with the `FunctionUrl` shown in the stack's outputs. In PowerShell:
+**5. Switch it on**, once the accuracy check has passed. Run the deploy command again with `AiEnabled=true`. Then give the site the `FunctionUrl` shown in the stack's outputs. For the preview, set it as the `AI_ENDPOINT` variable in the GitHub repository and run the deploy workflow again. To build it yourself, in PowerShell:
 
 ```
 $env:AI_ENDPOINT = "https://THE-FUNCTION-URL/"; npm run build

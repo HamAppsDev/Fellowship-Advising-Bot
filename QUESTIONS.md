@@ -15,7 +15,7 @@ This file is re-read at the start of every phase.
 - **Answer (2026-12-25):** Brandon, owner of HamApps.
 - **Answer (2026-12-30):** $10 a month, and turn the AI on.
 - **Update (2026-12-31):** AWS gave this project no allowance for the first model, Nova Lite, so the tool now uses OpenAI's gpt-oss-120b on Amazon Bedrock. It passes the privacy check and is limited to $10 a month.
-- **Still needed:** a decision to switch it on, now that the accuracy results are in.
+- **Answer (2027-01-01):** on for the preview site, after seeing the accuracy results.
 
 ## 3. Who is the privacy contact named on the site?
 - **Blocks:** launch

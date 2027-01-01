@@ -56,7 +56,8 @@ Resources:
                 Condition: { StringEquals: { "bedrock-mantle:Model": openai.gpt-oss-120b } }
               - Sid: ReadRetentionSetting
                 Effect: Allow
-                Action: "bedrock-mantle:GetProject"
+                # AWS also reads the project's tags when it returns the setting, so both are needed.
+                Action: ["bedrock-mantle:GetProject", "bedrock-mantle:ListTagsForResource"]
                 Resource: !Sub "arn:${AWS::Partition}:bedrock-mantle:${AWS::Region}:${AWS::AccountId}:project/${BedrockProjectId}"
               - Sid: ReadLoggingSetting
                 Effect: Allow
