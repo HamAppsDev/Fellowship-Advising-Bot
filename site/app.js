@@ -9,8 +9,8 @@ import { HAS_AI, aiStatus, askAi, knownOnly, MAX_TEXT, TOPICS } from './ai.js';
 const LIST_PAGE = 'https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards';
 const RECIPIENTS_PAGE = 'https://www.hamilton.edu/academics/centers/fellowships/recipients/home';
 const NOMINATION_MEANS = 'Campus nomination means Hamilton has to put you forward, so you apply through the fellowships office first, with an earlier campus deadline.';
-const FIRST = matchMedia('(max-width: 44rem)').matches ? 5 : 9; // cards shown before "Show all"
-let data, ai = { on: HAS_AI }, profile = emptyProfile(), tab = 'fit', search = '', showAll = false;
+let data, ai = { on: HAS_AI }, profile = emptyProfile(), tab = 'fit', search = '';
+const FIRST = 12; // cards shown in each part before "Show all"
 const shortlist = new Set(), include = { gpa: false, citizenship: false };
 
 const $ = s => document.querySelector(s);
@@ -126,40 +126,50 @@ function select(id, label, options, value, onchange) {
 }
 function drawPicker() {
   const year = k => k === 'graduated' ? k : gradYearFor(k), set = (k, v) => { profile[k] = v ? [v] : []; };
-  $('#picker').replaceChildren(
-    chips('I am a', { ...YEARS, graduated: 'Graduate' }, k => profile.gradYear === year(k), k => { profile.gradYear = profile.gradYear === year(k) ? null : year(k); }),
-    chips('Citizenship', CITIZEN, k => profile.citizenship.includes(k), k => { profile.citizenship = profile.citizenship.includes(k) ? profile.citizenship.filter(x => x !== k) : [...profile.citizenship, k]; }),
-    h('div', { class: 'selects' },
+  const extra = h('details', { class: 'extra', open: !matchMedia('(max-width: 44rem)').matches || Boolean(profile.interests.length || profile.concentrations.length || profile.gpa) }, h('summary', {}, 'Add interest, concentration or GPA'), h('div', { class: 'selects' },
       select('interest', 'Looking for', [['', 'Anything'], ...Object.entries(TAG_LABEL)], profile.interests[0], v => set('interests', v)),
       select('conc', 'Concentration', [['', 'Any'], ['Undecided', 'Undecided'], ...data.concentrations.map(c => [c.name, c.name])], profile.concentrations[0], v => set('concentrations', v)),
       select('gpa', 'GPA', [['', 'Skip'], ...Object.entries(GPA_LABEL)], profile.gpa, v => { profile.gpa = v || null; })));
+  $('#picker').replaceChildren(h('h2', { id: 'picker-title' }, 'See what fits you'),
+    chips('I am a', { ...YEARS, graduated: 'Graduate' }, k => profile.gradYear === year(k), k => { profile.gradYear = profile.gradYear === year(k) ? null : year(k); }),
+    chips('Citizenship', CITIZEN, k => profile.citizenship.includes(k), k => { profile.citizenship = profile.citizenship.includes(k) ? profile.citizenship.filter(x => x !== k) : [...profile.citizenship, k]; }),
+    extra);
 }
-function changed() { tab = 'fit'; showAll = false; drawResults(true); }
+function changed() { tab = 'fit'; drawResults(true); }
 
 // ---------- The awards ----------
 function card(r) {
   const a = r.award, [kind, due, left] = dueText(a, r.time);
-  return h('li', { class: 'card' }, h('p', { class: `due ${kind}` }, due, left ? h('span', {}, ` · ${left}`) : null),
-    h('h3', {}, h('button', { type: 'button', class: 'open', onclick: () => awardPanel(a) }, a.name)),
-    h('p', { class: 'blurb' }, a.description),
+  return h('li', { class: 'card' }, left || r.group === 'unlikely' ? h('p', { class: `due ${kind}` }, due, left ? h('span', {}, ` · ${left}`) : null) : null,
+    h('h4', {}, h('button', { type: 'button', class: 'open', onclick: () => awardPanel(a) }, a.name)),
+    h('p', { class: 'tags' }, a.purpose_tags.slice(0, 3).map(t => TAG_LABEL[t]).join(' · ')),
     h('div', { class: 'foot' }, answered() ? badge(r) : h('p', { class: 'verdict' }, classText(a) ? `For ${classText(a)}` : NOMINATION[a.nomination_required.value]), saveButton(a)));
 }
+// On a phone, a button leads to the awards while they are still below the screen.
+function placeJump() { $('#jump').hidden = !answered() || $('#results-title').getBoundingClientRect().top < innerHeight - 90; }
 function drawResults(announce) {
   const all = matchAll(data.awards, profile, ctx()).filter(r => !profile.interests.length || r.interests.length);
-  // What a student can act on comes first: fits that are open, then anything with a date coming up, and closed rounds last.
-  const rank = r => ({ upcoming: 0, late: 0, unknown: 1, passed: 3 }[r.time.state] * 2 + (r.group === 'fit' ? 0 : r.time.state === 'unknown' ? 2 : 1));
+  // Soonest deadline first, and where there is no date ahead, the best fits first.
+  const rank = r => ['upcoming', 'late'].includes(r.time.state) ? 0 : r.group === 'fit' ? 1 : 2;
   const groups = { fit: all.filter(r => r.group !== 'unlikely').sort((x, y) => rank(x) - rank(y) || byDeadline(x, y)), no: all.filter(r => r.group === 'unlikely').sort((x, y) => y.later - x.later || byDeadline(x, y)), all: [...all].sort(byDeadline) };
   const known = answered(), now = known ? tab : 'all', words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const rows = groups[now].filter(({ award: a }) => { const hay = [a.name, a.description, a.citizenship.countries || '', fieldText(a) || '', ...a.purpose_tags.map(t => TAG_LABEL[t])].join(' ').toLowerCase(); return words.every(w => hay.includes(w)); });
-  const title = now === 'all' ? `${plural(rows.length, 'award')}, soonest deadline first` : now === 'fit' ? `${plural(rows.length, 'award')} might fit you` : `${plural(rows.length, 'award')} probably ${rows.length === 1 ? "doesn't" : "don't"} fit`;
+  const title = now === 'all' ? `All ${plural(rows.length, 'award')}`.replace(/^All (1 |0 )/, '$1') : now === 'fit' ? `${plural(rows.length, 'award')} might fit you` : `${plural(rows.length, 'award')} probably ${rows.length === 1 ? "doesn't" : "don't"} fit`;
   $('#results-title').textContent = title;
   $('#hint').textContent = now === 'fit' ? `${rows.filter(r => r.group === 'fit').length} match every rule we could check. The rest need a quick check first.` : now === 'no' ? 'The ones you could apply for in a later year come first.' : 'Pick your year and citizenship above to see which might fit you.';
   $('#hint').hidden = now === 'all' && known;
   $('#tabs').hidden = $('#reset').hidden = !known && !profile.interests.length; $('#tabs').hidden ||= !known;
   for (const [k, label] of [['fit', 'Might fit'], ['no', 'Probably not'], ['all', 'All']]) { const b = $(`#tab-${k}`); b.textContent = `${label} (${groups[k].length})`; b.setAttribute('aria-pressed', k === now); }
-  const shown = showAll ? rows : rows.slice(0, FIRST);
-  $('#cards').replaceChildren(...shown.map(card)); $('#none').hidden = rows.length > 0;
-  const more = $('#more'); more.hidden = shown.length === rows.length; more.textContent = `Show all ${rows.length}`;
+  // Awards with a date coming up are shown. The rest wait behind a bar, so the page stays short.
+  const is = (...x) => rows.filter(r => x.includes(r.time.state)), parts = (now === 'no' ? [['Awards', '', rows]] : [
+    ['Deadline coming up', '', is('upcoming', 'late')], ['No deadline listed', 'Check the official site for dates.', is('unknown')], ['Closed for this cycle', 'Plan ahead for next year.', is('passed')]]).filter(p => p[2].length);
+  $('#cards').replaceChildren(...parts.map(([name, text, list], i) => {
+    const ul = h('ul', { class: 'cards' }, list.slice(0, FIRST).map(card)), fits = list.filter(r => r.group === 'fit').length;
+    const more = list.length <= FIRST ? null : h('button', { type: 'button', class: 'more', onclick: () => { more.remove(); ul.append(...list.slice(FIRST).map(card)); ul.children[FIRST].querySelector('.open').focus(); } }, `Show all ${list.length}`);
+    if (!i) return h('div', { class: 'part' }, h('h3', { class: now === 'no' ? 'sr' : false }, name), ul, more);
+    return h('details', { class: 'part', open: words.length > 0 }, h('summary', {}, h('h3', {}, `${name} (${list.length})`), h('span', { class: 'small' }, known && fits ? `${fits} ${fits === 1 ? 'looks' : 'look'} like a fit. ` : '', text)), ul, more);
+  }));
+  $('#none').hidden = rows.length > 0; $('#jump').textContent = `See ${plural(rows.length, 'award')}`; placeJump();
   if (announce) say(title);
 }
 
@@ -286,10 +296,11 @@ try {
   $('#todo').replaceChildren(h('li', {}, h('strong', {}, 'Save a few awards.'), ' Your shortlist keeps their deadlines together.'),
     h('li', {}, h('strong', {}, 'See who has won.'), ' Look at ', link(RECIPIENTS_PAGE, 'past Hamilton recipients'), ' and what they did.'),
     h('li', {}, h('strong', {}, 'Book a meeting.'), ' ', link(data.meta.compass_url, 'Meet Melissa Welshans', 'in Compass'), ', Director of Student Fellowships. If an award needs campus nomination, you must go through the fellowships office.'));
-  for (const k of ['fit', 'no', 'all']) $(`#tab-${k}`).addEventListener('click', () => { tab = k; showAll = false; drawResults(true); });
-  $('#q').addEventListener('input', e => { search = e.target.value; showAll = false; drawResults(true); });
-  $('#more').addEventListener('click', () => { showAll = true; drawResults(); $('#cards').children[FIRST]?.querySelector('.open').focus(); });
-  $('#reset').addEventListener('click', () => { profile = emptyProfile(); include.gpa = include.citizenship = false; search = $('#q').value = ''; drawPicker(); changed(); $('#picker button').focus(); say('Your answers are cleared.'); });
+  for (const k of ['fit', 'no', 'all']) $(`#tab-${k}`).addEventListener('click', () => { tab = k; drawResults(true); });
+  $('#q').addEventListener('input', e => { search = e.target.value; drawResults(true); });
+  $('#jump').addEventListener('click', () => { $('#results-title').scrollIntoView(); $('#results-title').focus({ preventScroll: true }); });
+  for (const e of ['scroll', 'resize']) addEventListener(e, placeJump, { passive: true });
+  $('#reset').addEventListener('click', () => { profile = emptyProfile(); include.gpa = include.citizenship = false; search = $('#q').value = ''; drawPicker(); changed(); $('#picker .chip').focus(); say('Your answers are cleared.'); });
   $('#open-shortlist').addEventListener('click', shortlistPanel); $('#open-privacy').addEventListener('click', () => openPanel(privacyView()));
   drawPicker(); drawResults(); $('#app').hidden = false; $('#loading').remove();
   if (HAS_AI) {

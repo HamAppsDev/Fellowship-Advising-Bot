@@ -28,7 +28,7 @@ test('choices never leave the page or get saved', async () => {
   assert.deepEqual([...new Set(seen.map(r => new URL(r.url()).pathname + new URL(r.url()).search))].sort().filter(p => p !== '/icon.svg'), ['/', '/ai.js', '/app.js', '/config.js', '/data.json', '/format.js', '/match.js', '/redact.js', '/style.css']);
   assert.deepEqual(await page.evaluate(async () => [document.cookie, localStorage.length, sessionStorage.length, (await indexedDB.databases()).length, location.search, location.hash, JSON.stringify(history.state)]), ['', 0, 0, 0, '', '', 'null']);
   await page.reload(); await page.waitForSelector('.card');
-  assert.equal(await page.locator('.chip[aria-pressed=true]').count(), 0); assert.equal(await page.locator('#count').innerText(), '0'); assert.match(await title(page), /^78 awards/);
+  assert.equal(await page.locator('.chip[aria-pressed=true]').count(), 0); assert.equal(await page.locator('#count').innerText(), '0'); assert.match(await title(page), /^All 78 awards/);
   assert.deepEqual(page.problems, []);
 });
 
@@ -36,13 +36,15 @@ test('two taps give a short list that says who can apply, and the page stays sho
   const page = await open(); await answer(page, 'Sophomore', 'U.S. citizen');
   assert.match(await title(page), /^\d+ awards might fit you$/);
   const box = await page.locator('.card').first().boundingBox(); assert.ok(box.y < 800, 'results start on the first screen');
-  assert.equal(await page.locator('.card').count(), 9); assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < 1800, 'page height');
-  const cards = await page.locator('.card').allInnerTexts(); assert.match(cards[0], /Looks like you can apply/); assert.ok(cards.slice(0, 5).some(c => /Projects for Peace/.test(c)), 'the nearest deadline is near the top');
-  assert.ok(cards.every(c => !/Closed for this cycle/.test(c) || !/Looks like you can apply/.test(c)));
+  assert.ok(await page.locator('.card:visible').count() <= 12); assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < 1500, 'page height');
+  const heads = await page.locator('.part h3').allInnerTexts(); assert.match(heads[0], /^Deadline coming up/); assert.match(heads.at(-1), /^Closed for this cycle/);
+  const cards = await page.locator('.card').allInnerTexts(); assert.match(cards[0], /Projects for Peace/, 'the nearest deadline is first'); assert.ok(cards.some(c => /Looks like you can apply/.test(c)));
+  assert.equal(await page.locator('.card .open', { hasText: 'Critical Language Scholarship' }).isVisible(), false); await page.locator('details.part summary').first().click(); assert.match(await page.locator('details.part .card').first().innerText(), /Looks like you can apply/);
+  assert.ok((await page.locator('details.part').last().locator('.card').allTextContents()).every(c => !/Looks like you can apply/.test(c)), 'closed rounds never say that');
   const n = k => page.locator(`#tab-${k}`).innerText().then(t => Number(t.match(/\d+/)[0])); assert.equal(await n('fit') + await n('no'), 78); assert.equal(await n('all'), 78);
   await page.locator('#tab-no').click(); assert.match(await title(page), /probably don't fit/); assert.match(await page.locator('.card').first().innerText(), /Not yet: for/);
-  await page.locator('#tab-all').click(); await page.getByRole('button', { name: 'Show all 78' }).click(); assert.equal(await page.locator('.card').count(), 78);
-  await tap(page, 'Start over'); assert.equal(await page.locator('.chip[aria-pressed=true]').count(), 0); assert.match(await title(page), /^78 awards/);
+  await page.locator('#tab-all').click(); await page.evaluate(() => document.querySelectorAll('details.part').forEach(d => { d.open = true; })); while (await page.locator('.more').count()) await page.locator('.more').first().click(); assert.equal(await page.locator('.card').count(), 78);
+  await tap(page, 'Start over'); assert.equal(await page.locator('.chip[aria-pressed=true]').count(), 0); assert.match(await title(page), /^All 78 awards/);
   assert.doesNotMatch(await page.locator('body').innerText(), /you are eligible|you're eligible/i); assert.deepEqual(page.problems, []);
 });
 
@@ -74,6 +76,13 @@ test('the shortlist has deadlines and next steps, and can be printed or download
   await page.emulateMedia({ media: 'print' }); assert.equal(await page.locator('#app').isVisible(), false); assert.equal(await page.locator('.picks').isVisible(), true); assert.deepEqual(page.problems, []);
 });
 
+test('on a phone the awards are one tap away', async () => {
+  const page = await open({ viewport: { width: 390, height: 800 } }), jump = page.locator('#jump'); assert.equal(await jump.isVisible(), false); assert.equal(await page.locator('#conc').isVisible(), false);
+  await answer(page, 'Junior', 'U.S. citizen'); await page.evaluate(() => scrollTo(0, 0)); if (await jump.isVisible()) await jump.click();
+  await page.waitForFunction(() => { const y = document.querySelector('#results-title').getBoundingClientRect().top; return y >= 0 && y < innerHeight; }); await page.waitForFunction(() => document.querySelector('#jump').hidden);
+  await page.locator('.extra summary').click(); await page.selectOption('#conc', 'Biology'); assert.equal(await page.locator('#conc').isVisible(), true); assert.deepEqual(page.problems, []);
+});
+
 test('privacy and the draft warning are easy to find', async () => {
   const page = await open(); assert.match(await page.locator('header').innerText(), /Unofficial student project[\s\S]*not yet checked by the fellowships office/); assert.equal(await page.locator('#ask-area').isVisible(), false); // no ask bar while the site has no AI
   await page.locator('#open-privacy').click(); const text = await page.locator('#panel').innerText(); assert.match(text, /None of it is sent anywhere/); assert.match(text, /AI help is off/); assert.match(text, /privacy contact has not been named/); assert.deepEqual(page.problems, []);
@@ -82,6 +91,7 @@ test('privacy and the draft warning are easy to find', async () => {
 test('it works with only a keyboard', async () => {
   const page = await open(), k = page.keyboard, focused = () => page.evaluate(() => document.activeElement.textContent.trim());
   await k.press('Tab'); assert.equal(await page.evaluate(() => document.activeElement.className), 'skip'); await k.press('Enter');
+  assert.ok(await page.evaluate(() => document.activeElement.id === 'picker'));
   for (const want of ['Sophomore', 'U.S. citizen']) { for (let i = 0; i < 10 && await focused() !== want; i++) await k.press('Tab'); await k.press('Space'); }
   assert.match(await title(page), /might fit you/); for (let i = 0; i < 20 && !(await page.evaluate(() => document.activeElement.className === 'open')); i++) await k.press('Tab');
   await k.press('Enter'); await page.waitForSelector('#panel[open]'); assert.equal(await page.evaluate(() => document.activeElement.id), 'panel-title');

@@ -29,13 +29,12 @@
 <main id="main" class="wrap" tabindex="-1">
   <p id="loading">Loading awards…</p>
   <div id="app" hidden>
-    <section id="picker" aria-label="About you" tabindex="-1"></section>
+    <section id="picker" aria-labelledby="picker-title" tabindex="-1"></section>
     <section aria-labelledby="results-title">
-      <div class="results-head"><div><h2 id="results-title"></h2><p id="hint" class="small"></p></div><div class="find"><label class="sr" for="q">Search awards by name or keyword</label><input id="q" type="search" placeholder="Search by name or keyword"></div></div>
+      <div class="results-head"><div><h2 id="results-title" tabindex="-1"></h2><p id="hint" class="small"></p></div><div class="find"><label class="sr" for="q">Search awards by name or keyword</label><input id="q" type="search" placeholder="Search by name or keyword"></div></div>
       <div class="controls"><div id="tabs" role="group" aria-label="Which awards to show"><button type="button" id="tab-fit"></button><button type="button" id="tab-no"></button><button type="button" id="tab-all"></button></div><button type="button" id="reset" class="plain">Start over</button></div>
-      <ul id="cards"></ul>
+      <div id="cards"></div>
       <p id="none" hidden>No awards match. Try removing a choice or changing your search.</p>
-      <button type="button" id="more"></button>
     </section>
     <section class="todo" aria-labelledby="todo-title"><h2 id="todo-title">Found something? Do this next</h2><ol id="todo"></ol></section>
   </div>
@@ -45,6 +44,7 @@
   <p>An unofficial student project by HamApps, made at the request of the Director of Student Fellowships. Not an official Hamilton College website.</p>
   <p>This tool can't tell you that you are definitely eligible. <span id="checked"></span> <button type="button" id="open-privacy" class="plain">Privacy: where your answers go</button></p>
 </footer>
+<button type="button" id="jump" class="primary"></button>
 <dialog id="panel" aria-labelledby="panel-title"><button type="button" id="panel-close">Close</button><div id="panel-body"></div></dialog>
 <div id="status" class="sr" role="status"></div>
 </body>
