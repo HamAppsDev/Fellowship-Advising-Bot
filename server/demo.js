@@ -7,7 +7,7 @@ const GENERIC = new Set(['the', 'of', 'for', 'and', 'in', 'u.s.', 'award', 'awar
 export const demoModel = awards => async ({ user, tool }) => {
   const text = user.replace(/<\/?student_text>/g, ''), hits = o => Object.keys(o).filter(k => o[k].test(text)), usage = { inputTokens: 100, outputTokens: 20 };
   if (tool.name === 'choose_tags') return { form: { tags: hits(TAG_WORDS).slice(0, 4) }, ...usage };
-  const tags = hits(TAG_WORDS); if (/^i('m| am| want|'d)/i.test(text.trim()) && tags.length) return { form: { kind: 'goal', award_ids: awards.filter(a => tags.every(t => a.purpose_tags.includes(t))).slice(0, 4).map(a => a.id), topics: [] }, ...usage };
+  const tags = hits(TAG_WORDS); if (/^i('m| am| want|'d)/i.test(text.trim()) && tags.length) return { form: { kind: 'goal', award_ids: awards.filter(a => tags.every(t => a.purpose_tags.includes(t))).map(a => a.id), topics: [] }, ...usage };
   const words = new Set(text.toLowerCase().match(/[a-z.]+/g)), award_ids = awards.filter(a => a.name.toLowerCase().split(/[^a-z.]+/).some(w => w.length > 2 && !GENERIC.has(w) && words.has(w))).map(a => a.id).slice(0, 3), topics = hits(TOPIC_WORDS);
   const kind = /essay|statement|write my/i.test(text) ? 'essay' : /chance|odds|likely to win|easiest/i.test(text) ? 'chances' : /can i apply|am i eligible|do i qualify/i.test(text) ? 'eligibility' : award_ids.length ? (topics.length ? 'answer' : 'not_in_data') : topics.includes('nomination') ? 'answer' : /which|list|all/i.test(text) ? 'browse' : 'no_such_award';
   return { form: { kind, award_ids, topics }, ...usage };

@@ -50,6 +50,7 @@ test('a list question goes to the filters, never to a few awards that look like 
   const pick = { kind: 'answer', award_ids: ['goldwater', 'udall'], topics: ['class_year'] }, kind = async q => (await setup(pick).send(ask(q))).body;
   for (const q of ['What fellowships are there for sophomores?', 'which awards are due in February', 'Show me everything due in January', 'any other scholarships for juniors?']) assert.deepEqual(await kind(q), { kind: 'browse', award_ids: [], topics: [] }, q);
   for (const q of ['When is the Goldwater due?', 'Which class years can apply for the Udall and Goldwater scholarships?', 'What scholarships does the Udall foundation give?']) assert.equal((await kind(q)).kind, 'answer', q);
+  assert.deepEqual(await kind('Which awards are for environmental policy?'), { kind: 'browse', award_ids: ['goldwater', 'udall'], topics: [] }, 'a subject is narrowed by the picks');
   assert.equal(wantsList('What is the Watson Fellowship?', []), false);
 });
 
@@ -59,7 +60,7 @@ test('a goal brings back awards to look at, even if the model files it under ano
   assert.deepEqual((await pick('answer', ['description']).send(ask("I'm interested in whales"))).body, want);
   assert.equal((await pick('answer', ['deadline']).send(ask('I want to know when the Goldwater is due'))).body.kind, 'answer'); assert.equal((await pick('essay').send(ask('I want you to write my essay'))).body.kind, 'essay');
   assert.deepEqual((await pick('browse').send(ask('im interested in blackhole research'))).body, want); assert.deepEqual((await setup({ kind: 'browse', award_ids: [], topics: [] }).send(ask('im interested in blackhole research'))).body, { kind: 'goal', award_ids: [], topics: [] });
-  assert.equal((await setup({ kind: 'goal', award_ids: awards.map(x => x.id), topics: [] }).send(ask('I want to study'))).body.award_ids.length, 8);
+  assert.equal((await setup({ kind: 'goal', award_ids: awards.map(x => x.id), topics: [] }).send(ask('I want to study'))).body.award_ids.length, 30);
   assert.deepEqual((await setup({ kind: 'off_topic', award_ids: [], topics: [] }).send(ask('I want a pizza'))).body.kind, 'off_topic');
 });
 

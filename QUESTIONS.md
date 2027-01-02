@@ -39,7 +39,7 @@ This file is re-read at the start of every phase.
 ## 6. Two awards are listed as "no nomination", but their own pages say Hamilton must nominate (German Academic Exchange Program and UNCF-Merck). Which is right?
 - **For:** Melissa
 - **Blocks:** launch
-- **Default:** show nomination as "unclear, ask the fellowships office".
+- **Default:** follow the award's own page and show "Nomination required".
 - **Answer:**
 
 ## 7. Are 3.7 for Marshall's "A-" and 3.0 for St. Andrew's "solid B" the right GPA numbers?
