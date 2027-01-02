@@ -377,7 +377,7 @@
       "id": "fulbright-us-student",
       "name": "Fulbright U.S. Student Program Award",
       "description": "Support one year of post-graduate study overseas in any field. Awards are available to conduct research, to study or to act as English teaching assistants. U.S. citizenship by December of the application year is required.",
-      "official_url": "http://www.cies.org/",
+      "official_url": "https://us.fulbrightonline.org/about/fulbright-us-student-program",
       "hamilton_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/fulbright-grants",
       "nomination_required": {
         "value": "yes",
@@ -497,17 +497,10 @@
         "research",
         "teaching-abroad"
       ],
-      "review_notes": [
-        {
-          "type": "link",
-          "priority": "high",
-          "text": "The \"Fulbright Website\" link (cies.org) now opens Fulbright Scholars, which appears to be a different program from the U.S. Student Program. What link should we use?"
-        }
-      ],
+      "review_notes": [],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false,
-      "link_problem": true
+      "verified_by_melissa": false
     },
     {
       "id": "gaither",
@@ -1043,7 +1036,7 @@
       "id": "rhodes-us",
       "name": "Rhodes Scholarship",
       "description": "Provides funding for up to two years of study at Oxford University. Open to U.S. citizens and citizens of other eligible countries who must apply in their home countries even as students studying in the U.S.",
-      "official_url": "http://www.rhodesscholar.org",
+      "official_url": "https://www.rhodeshouse.ox.ac.uk/scholarships/applications/united-states/",
       "hamilton_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/rhodes-scholarship",
       "nomination_required": {
         "value": "yes",
@@ -1989,7 +1982,7 @@
       "id": "asian-cultural-council",
       "name": "Asian Cultural Council",
       "description": "Individual fellowship grants to artists, scholars, students, and specialists from Asia for study, research, travel and creative work in the U.S.",
-      "official_url": "http://www.asianculturalcouncil.org",
+      "official_url": "https://www.asianculturalcouncil.org/grant-opportunities",
       "hamilton_url": null,
       "nomination_required": {
         "value": "no",
@@ -2198,7 +2191,7 @@
       "id": "canon-collins",
       "name": "Canon Collins Educational Trust",
       "description": "Full scholarship for nationals from Southern African countries South Africa, Namibia, Botswana, Swaziland, Lesotho, Zimbabwe, Zambia, Malawi, Angola and Mozambique) who wish to pursue a postgraduate degree (normally a one-year Master's degree) in either the United Kingdom or southern Africa.",
-      "official_url": "http://www.canoncollins.org.uk/apply",
+      "official_url": "https://canoncollins.org/scholarship/our-scholarships/",
       "hamilton_url": null,
       "nomination_required": {
         "value": "no",
@@ -2511,7 +2504,7 @@
       "id": "commonwealth",
       "name": "Commonwealth Scholarship",
       "description": "Commonwealth citizens to pursue postgraduate study or doctoral study at Commonwealth universities.",
-      "official_url": "https://cscuk.fcdo.gov.uk/about-us",
+      "official_url": "https://cscuk.fcdo.gov.uk/about-us/scholarships-and-fellowships/",
       "hamilton_url": null,
       "nomination_required": {
         "value": "no",
@@ -3480,7 +3473,7 @@
       "id": "explorers-club",
       "name": "Exploration Fund of the Explorers Club",
       "description": "$1,500 grants in support of exploration and field research. Funds given primarily to graduate students.",
-      "official_url": "https://www.explorers.org/grants/",
+      "official_url": "https://www.explorers.org/grants/the-exploration-fund-grant/",
       "hamilton_url": null,
       "nomination_required": {
         "value": "no",
@@ -3721,7 +3714,7 @@
       "id": "fund-for-education-abroad",
       "name": "Fund for Education Abroad",
       "description": "Provides scholarships and ongoing support to students with financial need who face barriers to participation in education abroad.",
-      "official_url": "https://fundforeducationabroad.org/",
+      "official_url": "https://fundforeducationabroad.org/scholarships/",
       "hamilton_url": null,
       "nomination_required": {
         "value": "no",
@@ -4416,7 +4409,7 @@
       "id": "humane-studies",
       "name": "Humane Studies Fellowships",
       "description": "For graduate students interested in the classical liberal/libertarian tradition of individual rights and market economies. More than 100 fellowships up to $15,000 are awarded annually.",
-      "official_url": "https://www.theihs.org/funding-opportunities/",
+      "official_url": "https://theihs.org/hsf",
       "hamilton_url": null,
       "nomination_required": {
         "value": "no",
@@ -4479,23 +4472,16 @@
       "purpose_tags": [
         "graduate-study"
       ],
-      "review_notes": [
-        {
-          "type": "link",
-          "priority": "normal",
-          "text": "The link now redirects to a general \"Scholar Resources\" page."
-        }
-      ],
+      "review_notes": [],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false,
-      "link_problem": true
+      "verified_by_melissa": false
     },
     {
       "id": "iapa",
       "name": "Inter American Press Association (IAPA) Scholarship",
       "description": "For young journalists and journalism school graduates from Canada, Latin America, the Caribbean and the United States.",
-      "official_url": "https://en.sipiapa.org/",
+      "official_url": "https://en.sipiapa.org/scholarships",
       "hamilton_url": null,
       "nomination_required": {
         "value": "no",
@@ -4572,17 +4558,10 @@
       "purpose_tags": [
         "arts-and-writing"
       ],
-      "review_notes": [
-        {
-          "type": "link",
-          "priority": "normal",
-          "text": "The link opens the organization's home page, not the scholarship page."
-        }
-      ],
+      "review_notes": [],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false,
-      "link_problem": true
+      "verified_by_melissa": false
     },
     {
       "id": "idrf",
@@ -4793,7 +4772,7 @@
       "id": "japan-imf",
       "name": "Japan-IMF Scholarship Program for Advanced Studies",
       "description": "Nationals of IMF Asian member countries interested in studying for their doctorates in economics in order to work in an international financial institution (such as the IMF or the World Bank) or in their home administrations.",
-      "official_url": "http://www.imf.org/external/np/ins/english/scholar.htm",
+      "official_url": "https://www.imf.org/en/capacity-development/partners/japan/japan-imf-scholarship",
       "hamilton_url": null,
       "nomination_required": {
         "value": "no",
@@ -4865,7 +4844,7 @@
         {
           "type": "link",
           "priority": "high",
-          "text": "The link opens a \"404\" (page not found) page on the IMF site."
+          "text": "The old link was a \"404\" page. The new link is the IMF's page for this scholarship, but the IMF site blocks automated checks, so open it to confirm. The program's administrator (iie.org) says it is for Japanese nationals, while the list says nationals of IMF Asian member countries. Which is right?"
         }
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
@@ -4939,7 +4918,7 @@
       "id": "joint-japan-world-bank",
       "name": "Joint Japan/World Bank Graduate Scholarship Regular Program",
       "description": "The Joint Japan/World Bank Graduate Scholarship Program (JJ/WBGSP) is for students from developing countries with relevant professional experience and a history of supporting their countries' development efforts who are applying to a master's degree program in a development-related topic.",
-      "official_url": "http://www.worldbank.org/en/programs/scholarships",
+      "official_url": "https://www.worldbank.org/en/programs/scholarships/jj-wbgsp",
       "hamilton_url": null,
       "nomination_required": {
         "value": "no",
@@ -5107,7 +5086,7 @@
       "id": "king-faisal",
       "name": "King Faisal Foundation Scholarship",
       "description": "Funding opportunity for Muslim students in Medicine, Engineering, and sciences (Physics, Chemistry, and Geology) to study at an accredited European or North American university.",
-      "official_url": "http://www.kff.com/",
+      "official_url": "https://www.kff.com/scholarships/",
       "hamilton_url": null,
       "nomination_required": {
         "value": "no",
@@ -5185,7 +5164,7 @@
         {
           "type": "link",
           "priority": "normal",
-          "text": "The link opens the foundation's home page, not a scholarship page."
+          "text": "The link now opens the foundation's scholarships page, which says it \"is not offering any international scholarships\". Is this award still offered?"
         }
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
@@ -5559,7 +5538,7 @@
       "id": "nsf-grfp",
       "name": "NSF Graduate Research Fellowship",
       "description": "Provides support for research based graduate study leading to doctoral degrees in the natural sciences, mathematics, computer sciences, engineering, behavioral and social sciences, and in the history or philosophy of science.",
-      "official_url": "http://www.nsf.gov/",
+      "official_url": "https://www.nsf.gov/funding/initiatives/grfp",
       "hamilton_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/nsf-fellowships",
       "nomination_required": {
         "value": "no",
@@ -5687,17 +5666,11 @@
           "type": "outdated",
           "priority": "high",
           "text": "The page requires GRE scores. Is that still current?"
-        },
-        {
-          "type": "link",
-          "priority": "normal",
-          "text": "The links go to NSF's general home page, not the fellowship."
         }
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
-      "verified_by_melissa": false,
-      "link_problem": true
+      "verified_by_melissa": false
     },
     {
       "id": "overseas-research-students",
@@ -5847,7 +5820,7 @@
       "id": "rotary-global-grants",
       "name": "Rotary Scholarship Foundation Global Grants for Graduate Study",
       "description": "Provides funding for periods ranging from three months up to two years for post-graduate study abroad. U.S. citizenship is required.",
-      "official_url": "https://www.rotary.org/get-involved/our-programs/rotary-fellowships",
+      "official_url": "https://www.rotary.org/get-involved/rotary-scholarships",
       "hamilton_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/rotary-international-fellowship",
       "nomination_required": {
         "value": "no",
@@ -6129,7 +6102,7 @@
       "id": "smithsonian",
       "name": "Smithsonian Fellowships",
       "description": "Unless noted otherwise, all Smithsonian fellowships (graduate, pre-doctoral, post-doctoral, senior) opportunities are open to non-U.S. citizens.",
-      "official_url": "https://www.si.edu/ofi",
+      "official_url": "https://fellowships.si.edu/",
       "hamilton_url": null,
       "nomination_required": {
         "value": "no",
@@ -6761,7 +6734,7 @@
       "id": "us-japan-bridging",
       "name": "U.S.-Japan Bridging Foundation Scholarship",
       "description": "Provide funding for one semester of study in Japan. Open to U.S. citizens; all majors encouraged to apply; Japanese language facility is not required.",
-      "official_url": "http://www.bridgingfoundation.org/",
+      "official_url": "https://www.bridgingfoundation.org/scholarships",
       "hamilton_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/us-japan-bridging-scholarships",
       "nomination_required": {
         "value": "no",
