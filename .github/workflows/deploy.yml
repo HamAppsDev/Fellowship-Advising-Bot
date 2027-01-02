@@ -52,5 +52,5 @@ jobs:
 
       - name: Upload the site and clear the cache
         run: |
-          aws s3 sync dist "s3://${{ vars.SITE_BUCKET }}" --delete --no-progress --cache-control "public, max-age=300"
+          aws s3 sync dist "s3://${{ vars.SITE_BUCKET }}" --delete --no-progress --cache-control "no-cache"
           aws cloudfront create-invalidation --distribution-id "${{ vars.DISTRIBUTION_ID }}" --paths '/*'
