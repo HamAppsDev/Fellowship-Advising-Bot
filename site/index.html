@@ -13,7 +13,7 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to the main part</a>
-<header class="top"><div class="wrap bar"><p class="brand"><a href="#home" id="home-link">Fellowship Finder</a></p><button type="button" id="open-shortlist" hidden>Saved <span id="count">0</span></button></div></header>
+<header class="top"><div class="wrap bar"><p class="brand"><a href="#home" id="home-link">Fellowship Finder</a></p><a href="#saved" id="account" data-open="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><circle cx="12" cy="9.3" r="3.6"/><path d="M5 19.4c1.1-3.3 3.8-5 7-5s5.900 1.700 7 5"/></svg>Guest<span class="sr"> account: your saved awards</span></a></div></header>
 <main id="main" tabindex="-1">
   <p id="loading" class="wrap">Loading awards…</p>
   <div id="app" tabindex="-1" hidden>
@@ -43,7 +43,7 @@
   <p>To confirm that you're eligible, please ask the fellowships office.</p>
 </div></footer>
 <button type="button" id="top" hidden><svg width="26" height="14" viewBox="0 0 26 14" aria-hidden="true"><path d="M1 13 13 1l12 12" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>TOP</button>
-<dialog id="panel" aria-labelledby="panel-title"><button type="button" id="panel-close">Close</button><div id="panel-body"></div></dialog>
+<div id="toast" role="status"></div>
 <div id="status" class="sr" role="status"></div>
 </body>
 </html>

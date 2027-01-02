@@ -24,16 +24,17 @@ async function open(opts = {}, at = base) {
 const tap = (page, name) => page.getByRole('button', { name, exact: true }).click(), count = page => page.locator('#count-line').innerText(), pick = async (page, ...values) => { for (const v of values) await page.selectOption('#elig', v); };
 const openAward = async (page, name) => { await page.fill('#ask', name); await page.keyboard.press('Enter'); await page.locator('.row .open').first().click(); await page.waitForSelector('#page:not([hidden])'); return page.locator('#page').innerText(); };
 const save = async (page, q, name) => { await page.fill('#ask', q); await page.keyboard.press('Enter'); await page.locator('.row').getByRole('button', { name: `Save ${name}` }).click(); await page.fill('#ask', ''); };
+const openSaved = async page => { await page.locator('#account').click(); await page.waitForFunction(() => document.querySelector('#page-title')?.textContent === 'Saved awards'); }, savedCount = page => page.locator('.save[aria-pressed=true]').count();
 const row = (page, name) => page.locator('.row', { has: page.locator('.open', { hasText: name }) });
 
 test('choices never leave the page or get saved', async () => {
   const page = await open(); await page.selectOption('#year', 'sophomore'); await pick(page, 'cit:pr', 'gpa:low'); await page.selectOption('#goal', 'research'); await page.selectOption('#process', 'no');
-  await openAward(page, 'international summer'); await page.locator('.jump a').last().click(); await page.goBack(); await row(page, 'International Summer').locator('.save').click(); await page.locator('#open-shortlist').click(); await page.waitForSelector('.picks'); await tap(page, 'Close'); await page.fill('#ask', 'peace'); await page.waitForTimeout(200);
+  await openAward(page, 'international summer'); await page.locator('.jump a').last().click(); await page.goBack(); await row(page, 'International Summer').locator('.save').click(); await openSaved(page); await page.goBack(); await page.waitForSelector('#app:not([hidden])'); await page.fill('#ask', 'peace'); await page.waitForTimeout(200);
   const seen = page.requests.filter(r => !r.url().startsWith('blob:'));
   assert.ok(seen.every(r => r.url().startsWith(base) && r.method() === 'GET' && !r.postData()), 'only our own files');
   assert.deepEqual([...new Set(seen.map(r => new URL(r.url()).pathname + new URL(r.url()).search))].sort().filter(p => p !== '/icon.svg'), ['/', '/ai.js', '/app.js', '/commissioner.woff2', '/config.js', '/data.json', '/format.js', '/hamapps.png', '/match.js', '/redact.js', '/style.css']);
   assert.deepEqual(await page.evaluate(async () => [document.cookie, JSON.stringify(localStorage), sessionStorage.length, (await indexedDB.databases()).length, location.search, location.hash, JSON.stringify(history.state)]), ['', JSON.stringify({ 'saved-awards': '["isrf"]' }), 0, 0, '', '', 'null'], 'only the saved award is stored');
-  await page.reload(); await page.waitForSelector('.row'); assert.match(await count(page), /^78 fellowships/); assert.equal(await page.locator('#year').inputValue(), ''); assert.equal(await page.locator('.chip').count(), 0); assert.equal(await page.locator('#count').textContent(), '1'); assert.deepEqual(page.problems, []);
+  await page.reload(); await page.waitForSelector('.row'); assert.match(await count(page), /^78 fellowships/); assert.equal(await page.locator('#year').inputValue(), ''); assert.equal(await page.locator('.chip').count(), 0); assert.equal(await savedCount(page), 1); assert.deepEqual(page.problems, []);
 });
 
 test('every award shows from the start, with the soonest deadline first', async () => {
@@ -61,8 +62,8 @@ test('filters narrow the list, and show in the AI box, where they can also be re
   assert.deepEqual(await page.locator('#elig optgroup').evaluateAll(l => l.map(g => g.label)), ['Citizenship', 'GPA']); assert.deepEqual(page.problems, []);
 });
 
-test('Back closes an open panel first, then returns to the same place in the list', async () => {
-  const page = await open({}, aiBase); await save(page, 'Goldwater', 'Goldwater Scholarship'); await page.locator('.past-list summary').click(); await row(page, 'Goldwater').locator('.open').click(); assert.equal(await page.locator('#app').isVisible(), false); await page.locator('#open-shortlist').click(); await page.goBack(); assert.equal(await page.locator('#panel').isVisible(), false); assert.match(await page.locator('#page-title').innerText(), /Goldwater/);
+test('Back steps through the pages, then returns to the same place in the list', async () => {
+  const page = await open({}, aiBase); await save(page, 'Goldwater', 'Goldwater Scholarship'); await page.locator('.past-list summary').click(); await row(page, 'Goldwater').locator('.open').click(); assert.equal(await page.locator('#app').isVisible(), false); await openSaved(page); await page.locator('#page .open').click(); await page.goBack(); await page.waitForFunction(() => document.activeElement.textContent === 'Goldwater Scholarship' && document.querySelector('#page-title').textContent === 'Saved awards'); await page.goBack(); await page.waitForFunction(() => /Goldwater/.test(document.querySelector('#page-title').textContent));
   await page.locator('footer').getByRole('link', { name: 'Terms' }).click(); await page.waitForFunction(() => document.querySelector('#page-title').textContent === 'Terms'); await page.goBack(); await page.waitForFunction(() => /Goldwater/.test(document.querySelector('#page-title').textContent));
   await page.goBack(); await page.waitForSelector('#app:not([hidden])'); assert.ok(await page.evaluate(() => scrollY > 1000)); assert.match(await page.evaluate(() => document.activeElement.textContent), /Goldwater/); assert.deepEqual(page.problems, []);
 });
@@ -108,30 +109,34 @@ test('a broken link leads to a person, and what comes after winning is not a req
   assert.match(await openAward(page, 'gates cambridge'), /Requirements[\s\S]*Gain admission to Cambridge/); assert.match(await page.locator('#page .button').innerText(), /official site/); assert.deepEqual(page.problems, []);
 });
 
-test('saved awards have deadlines and next steps, and can be printed or downloaded', async () => {
-  const page = await open({ acceptDownloads: true }, aiBase); assert.equal(await page.locator('#open-shortlist').isVisible(), false);
+test('the saved page shows the same cards as the list, and can be printed or downloaded', async () => {
+  const page = await open({ acceptDownloads: true }, aiBase); assert.match(await page.locator('#account').innerText(), /^Guest/);
   await page.selectOption('#year', 'sophomore'); await pick(page, 'cit:other');
   for (const [q, name] of [['(ISRF)', 'International Summer Research Fellowship (ISRF)'], ['beinecke', 'Beinecke Memorial Scholarship'], ['udall', 'Udall Scholarship']]) await save(page, q, name);
-  await page.locator('#open-shortlist').click(); assert.match(await page.locator('#count').innerText(), /3/);
-  const get = async name => { const [d] = await Promise.all([page.waitForEvent('download'), page.locator('#panel').getByRole('button', { name }).click()]); return fs.readFileSync(await d.path(), 'utf8'); };
+  const inList = await row(page, 'Udall').innerText(); await openSaved(page); assert.equal(await page.locator('#page .row').count(), 3); assert.equal(await page.locator('#page .row', { hasText: 'Udall' }).innerText(), inList, 'the card is a copy');
+  const get = async name => { const [d] = await Promise.all([page.waitForEvent('download'), page.locator('#page').getByRole('button', { name }).click()]); return fs.readFileSync(await d.path(), 'utf8'); };
   const text = await get(/text/); assert.match(text, /No nomination needed\r\n   Preliminary form due on campus: Wednesday, February 10, 2027 at noon Eastern\r\n   Full campus application: Monday, February 22, 2027 at noon Eastern/);
   assert.match(text, /Nomination required\r\n   Intent to apply due on campus: Wednesday, February 17, 2027/); assert.doesNotMatch(text, /Citizenship: citizen of another/); assert.match(await get(/calendar/), /DTSTART:20270203T170000Z/);
-  assert.doesNotMatch(await page.locator('.who').innerText(), /Citizenship/); await page.getByLabel('Include my citizenship').check(); assert.match(await page.locator('.who').innerText(), /Citizenship/);
-  await tap(page, 'Remove Udall Scholarship'); assert.equal(await page.locator('.picks > li').count(), 2); assert.equal(await page.locator('#count').textContent(), '2');
-  await page.emulateMedia({ media: 'print' }); assert.equal(await page.locator('#app').isVisible(), false); assert.equal(await page.locator('.picks').isVisible(), true); assert.deepEqual(page.problems, []);
+  await tap(page, 'Save Udall Scholarship'); assert.equal(await page.locator('#page .row').count(), 2); assert.ok(await page.evaluate(() => document.activeElement !== document.body), 'focus is not lost');
+  await page.emulateMedia({ media: 'print' }); assert.equal(await page.locator('#app').isVisible(), false); assert.equal(await page.locator('#page .row').first().isVisible(), true); assert.equal(await page.locator('#page .verdict:visible').count(), 0, 'nothing based on citizenship or GPA is printed'); assert.deepEqual(page.problems, []);
+});
+
+test('saving shows a short message that it is only in this browser', async () => {
+  const page = await open(); await row(page, 'Udall').locator('.save').click(); assert.match(await page.locator('#toast').innerText(), /Saved in this browser only\. To save it to your account, you must log in\. Login isn't available yet/); await page.waitForFunction(() => !document.querySelector('#toast').textContent, null, { timeout: 9000 });
+  await row(page, 'Udall').locator('.save').click(); assert.match(await page.locator('#toast').innerText(), /removed/); assert.equal(await savedCount(page), 0); await openSaved(page); assert.match(await page.locator('#page').innerText(), /Nothing saved yet/); assert.deepEqual(page.problems, []);
 });
 
 test('saved awards are still there after leaving, show in other tabs, and can be cleared', async () => {
-  const page = await open(), count = p => p.locator('#count').textContent(), again = async () => { const p = await page.context().newPage(); p.setDefaultTimeout(5000); await p.clock.setFixedTime(new Date('2026-12-25T17:00:00Z')); await p.goto(base); await p.waitForSelector('.row'); return p; };
-  await row(page, 'Udall').locator('.save').click(); const other = await again(); assert.equal(await count(other), '1'); assert.equal(await row(other, 'Udall').locator('.save').getAttribute('aria-pressed'), 'true');
-  await row(other, 'Beinecke').locator('.save').click(); await page.waitForFunction(() => document.querySelector('#count').textContent === '2'); await other.close(); await page.reload(); await page.waitForSelector('.row'); assert.equal(await count(page), '2');
-  await page.locator('#open-shortlist').click(); page.once('dialog', d => d.dismiss()); await tap(page, 'Clear saved awards'); assert.equal(await page.locator('.picks > li').count(), 2); page.once('dialog', d => d.accept()); await tap(page, 'Clear saved awards'); assert.match(await page.locator('#panel-body').innerText(), /Nothing saved yet/);
-  assert.equal(await page.evaluate(() => localStorage.length), 0); await page.reload(); await page.waitForSelector('.row'); assert.equal(await page.locator('#open-shortlist').isVisible(), false); assert.deepEqual(page.problems, []);
+  const page = await open(), count = savedCount, again = async () => { const p = await page.context().newPage(); p.setDefaultTimeout(5000); await p.clock.setFixedTime(new Date('2026-12-25T17:00:00Z')); await p.goto(base); await p.waitForSelector('.row'); return p; };
+  await row(page, 'Udall').locator('.save').click(); const other = await again(); assert.equal(await count(other), 1); assert.equal(await row(other, 'Udall').locator('.save').getAttribute('aria-pressed'), 'true');
+  await row(other, 'Beinecke').locator('.save').click(); await page.waitForFunction(() => document.querySelectorAll('.save[aria-pressed=true]').length === 2); await other.close(); await page.reload(); await page.waitForSelector('.row'); assert.equal(await count(page), 2);
+  await openSaved(page); page.once('dialog', d => d.dismiss()); await tap(page, 'Clear saved awards'); assert.equal(await page.locator('#page .row').count(), 2); page.once('dialog', d => d.accept()); await tap(page, 'Clear saved awards'); assert.match(await page.locator('#page').innerText(), /Nothing saved yet/);
+  assert.equal(await page.evaluate(() => localStorage.length), 0); await page.reload(); await page.waitForSelector('#page:not([hidden])'); assert.match(await page.locator('#page').innerText(), /Nothing saved yet/, 'its address opens it directly'); assert.deepEqual(page.problems, []);
 });
 
 test('unreadable or blocked storage never breaks the page', async () => {
-  const page = await open(); for (const bad of ['{', '5', 'null', '["gone",7,"udall"]']) { await page.evaluate(v => localStorage.setItem('saved-awards', v), bad); await page.reload(); await page.waitForSelector('.row'); assert.equal(await page.locator('#count').textContent(), bad.includes('udall') ? '1' : '0'); }
-  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } })); await page.reload(); await page.waitForSelector('.row'); await row(page, 'Udall').locator('.save').click(); assert.equal(await page.locator('#count').textContent(), '1'); assert.deepEqual(page.problems, []);
+  const page = await open(); for (const bad of ['{', '5', 'null', '["gone",7,"udall"]']) { await page.evaluate(v => localStorage.setItem('saved-awards', v), bad); await page.reload(); await page.waitForSelector('.row'); assert.equal(await savedCount(page), bad.includes('udall') ? 1 : 0); }
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } })); await page.reload(); await page.waitForSelector('.row'); await row(page, 'Udall').locator('.save').click(); assert.equal(await savedCount(page), 1); assert.match(await page.locator('#toast').innerText(), /gone when you close/); assert.deepEqual(page.problems, []);
 });
 
 test('Terms and Privacy have their own pages and addresses', async () => {
@@ -156,6 +161,6 @@ for (const [name, viewport] of [['desktop', { width: 1200, height: 900 }], ['sma
     };
     await check('start'); await page.fill('#ask', 'fulbright'); await check('name matches'); await page.selectOption('#year', 'junior'); await pick(page, 'cit:us'); await check('filtered'); await page.fill('#ask', ''); await page.locator('.past-list summary').click(); await check('past deadlines');
     await openAward(page, 'udall'); await page.evaluate(() => document.querySelectorAll('#page details').forEach(d => { d.open = true; })); await check('award'); await page.goBack(); await save(page, 'Udall', 'Udall Scholarship');
-    await page.locator('#open-shortlist').click(); await page.waitForTimeout(250); await check('shortlist'); await tap(page, 'Close');
+    await page.waitForTimeout(250); await openSaved(page); await check('saved awards');
     for (const name of ['Terms', 'Privacy']) { await page.locator('footer').getByRole('link', { name }).click(); await page.waitForFunction(n => document.querySelector('#page-title').textContent === n, name); await check(name); }
   });

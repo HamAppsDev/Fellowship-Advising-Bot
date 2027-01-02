@@ -46,7 +46,7 @@ The AI search sits on top, with filters and every award below. Both narrow the s
 1. Tells the AI what they want to do, types part of an award's name, or scrolls the list. The AI only filters the list: it writes nothing. The soonest deadlines come first, and awards that have closed for this cycle are in a "Past deadlines" menu at the end.
 2. Picks a year, citizenship, GPA range, purpose or application process to narrow it further. Each choice also shows inside the search box, and none is sent to the AI. Everything is optional. Awards that probably don't fit move to the end, with the reason.
 3. Opens an award to see its own page, with a menu that jumps to About, Who can apply, Deadline, How to apply and Links.
-4. Saves awards, then prints them or adds the dates to a calendar. Saved awards are kept in that browser on that device, with no login or database. Nothing else a student picks is kept.
+4. Saves awards with the star, then opens them from the Guest icon at the top to print them or add the dates to a calendar. Saved awards are kept in that browser on that device, with no login or database. Nothing else a student picks is kept.
 
 Terms and Privacy have their own pages, linked at the bottom. Until the fellowships office has checked every award, Terms says so.
 

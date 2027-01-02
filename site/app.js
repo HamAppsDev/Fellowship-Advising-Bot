@@ -1,18 +1,18 @@
 // Draws the page: the AI search on top, then filters and a list of every award, which both narrow down. An award opens as its own page, and so do Terms and Privacy.
-// Only saved awards open in the side panel.
+// Saved awards have a page too, opened from the account icon.
 // Choices live only in the variables below: refreshing or closing the page clears them.
 // The one exception is the list of saved awards: their ids, and nothing else, are kept in this browser's storage until the student clears them.
 // Nothing here writes to cookies or the address bar (the browser's Back button only knows which award was open), and the only request is for data.json,
 // unless the AI help is switched on. ai.js then sends the text typed in the search box, and nothing else.
 import { matchAll, evaluate, emptyProfile, gradYearOptions, classesAt, byDeadline, deadlineMoment, join, classText, citizenshipText, gpaText, fieldText, CLASS_LABEL, TAG_LABEL, GPA_LABEL } from './match.js';
-import { longDate, plainDate, datePieces, DEADLINE_LABEL, NOMINATION, looseDates, fixedDates, fromOfficial, howToApply, goodLink, isEarlyStep, calendarEvents, makeIcs, shortlistText, shortlistItem, profileLines } from './format.js';
+import { longDate, plainDate, datePieces, DEADLINE_LABEL, NOMINATION, looseDates, fixedDates, fromOfficial, howToApply, goodLink, isEarlyStep, calendarEvents, makeIcs, shortlistText } from './format.js';
 import { HAS_AI, aiStatus, askAi, knownOnly, MAX_TEXT, TOPICS } from './ai.js';
 
 const LIST_PAGE = 'https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards';
 const RECIPIENTS_PAGE = 'https://www.hamilton.edu/academics/centers/fellowships/recipients/home';
 const NOMINATION_MEANS = 'Campus nomination means Hamilton has to put you forward, so you apply through the fellowships office first, with an earlier campus deadline.';
 let data, ai = { on: HAS_AI }, profile = emptyProfile();
-const shortlist = new Set(), include = { gpa: false, citizenship: false };
+const shortlist = new Set();
 
 const $ = s => document.querySelector(s);
 function h(tag, attrs = {}, ...kids) {
@@ -59,32 +59,29 @@ function loadSaved() {
   let ids = []; try { ids = JSON.parse(localStorage.getItem(SAVED)); } catch { /* blocked or unreadable: start empty */ }
   shortlist.clear(); if (Array.isArray(ids)) ids.filter(byId).forEach(id => shortlist.add(id));
 }
-function keepSaved() { try { shortlist.size ? localStorage.setItem(SAVED, JSON.stringify([...shortlist])) : localStorage.removeItem(SAVED); } catch { /* blocked */ } }
+function keepSaved() { try { shortlist.size ? localStorage.setItem(SAVED, JSON.stringify([...shortlist])) : localStorage.removeItem(SAVED); return true; } catch { return false; } }
 // Saving in one tab shows in the others.
-addEventListener('storage', e => { if (data && (e.key === SAVED || e.key === null)) { loadSaved(); paintSaved(); if (panel.open) shortlistPanel(); } });
+addEventListener('storage', e => { if (data && (e.key === SAVED || e.key === null)) { loadSaved(); paintSaved(); } });
+// A short message at the bottom of the screen. Screen readers hear it too.
+let toastTimer;
+function toast(text) { clearTimeout(toastTimer); $('#toast').replaceChildren(h('p', {}, text)); toastTimer = setTimeout(() => $('#toast').replaceChildren(), 7000); }
+function star() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); path.setAttribute('d', 'M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z'); svg.append(path); return svg;
+}
 function saveButton(a) {
   const b = h('button', { type: 'button', class: 'save', 'data-award': a.id, onclick: () => {
-    shortlist.has(a.id) ? shortlist.delete(a.id) : shortlist.add(a.id);
-    shortlistChanged(); say(`${a.name} ${shortlist.has(a.id) ? 'saved to' : 'removed from'} your shortlist.`);
-  } });
+    const on = !shortlist.has(a.id), at = [...document.querySelectorAll('#page .save')].indexOf(b);
+    on ? shortlist.add(a.id) : shortlist.delete(a.id); const kept = keepSaved(); paintSaved();
+    toast(!on ? `${a.name} removed from your saved awards.` : kept ? "Saved in this browser only. To save it to your account, you must log in. Login isn't available yet." : 'Your browser blocks saving, so this will be gone when you close the page.');
+    if (at >= 0) ([...document.querySelectorAll('#page .save')][at] || $('#page-title')).focus({ preventScroll: true }); // its card just left the saved page
+  } }, star(), h('span', { class: 'sr' }, `Save ${a.name}`));
   paintSave(b); return b;
 }
-function paintSave(b) { const on = shortlist.has(b.dataset.award); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.replaceChildren(on ? 'Saved' : 'Save', h('span', { class: 'sr' }, ` ${byId(b.dataset.award).name}`)); }
-// One award can show a button on its card, in an answer and in the panel, so all are updated together.
-function shortlistChanged() { keepSaved(); paintSaved(); }
-function paintSaved() { $('#count').textContent = shortlist.size; $('#open-shortlist').hidden = !shortlist.size; document.querySelectorAll('.save').forEach(paintSave); }
+function paintSave(b) { const on = shortlist.has(b.dataset.award); b.setAttribute('aria-pressed', on); b.title = on ? 'Remove from saved awards' : 'Save'; }
+// An award can show a star in the list and on the saved page, so all are updated together.
+function paintSaved() { document.querySelectorAll('.save').forEach(paintSave); if (openId === 'saved') $('#page').replaceChildren(...SITE_PAGES.saved()[1]); }
 
-// ---------- Side panel ----------
-const panel = $('#panel');
-function openPanel(...body) {
-  $('#panel-body').replaceChildren(...body.flat(9).filter(Boolean));
-  if (!panel.open) panel.showModal();
-  panel.scrollTop = 0; $('#panel-title').focus({ preventScroll: true });
-}
-$('#panel-close').addEventListener('click', () => panel.close());
-panel.addEventListener('click', e => { if (e.target === panel) panel.close(); }); // a click outside it
-
-const bullets = (title, items, tag = 'h4') => items.length ? [h(tag, { class: 'minor' }, title), h('ul', {}, items.map(t => h('li', {}, t)))] : [];
 const sourceName = s => s.from === 'official-site' ? 'Official site' : s.url === LIST_PAGE ? 'Awards list' : 'Award page';
 function sources(a) {
   const rows = [['Nomination', a.nomination_required], ['Deadline', a.deadline_source && { sources: [a.deadline_source] }], ...a.other_dates.map(d => ['Date', d]), ['Class year', a.class_years], ['Citizenship', a.citizenship], ['GPA', a.gpa], ['Field', a.fields_of_study], ...a.other_requirements.map(r => ['Requirement', r])];
@@ -174,7 +171,7 @@ for (const t of ['scroll', 'resize']) addEventListener(t, markJump, { passive: t
 // An award or a site page replaces the list. Back returns to the same place in the list.
 let openId = null, place = 0;
 function showPage(id, title, body) {
-  document.body.classList.toggle('on-award', Boolean(id && !SITE_PAGES[id]));
+  document.body.classList.toggle('on-award', Boolean(id && !SITE_PAGES[id])); document.body.classList.toggle('on-saved', id === 'saved');
   if (id && !openId) place = scrollY;
   openId = id || null; $('#app').hidden = Boolean(id); $('#page').hidden = !id; document.title = id ? `${title} | Fellowship Finder` : 'Fellowship Finder';
   if (id) { $('#page').replaceChildren(...body); scrollTo(0, 0); $('#page-title').focus({ preventScroll: true }); picked = null; markJump(); }
@@ -210,16 +207,13 @@ function drawFilters() {
   const fill = (id, list, value, set) => { const s = $(id); s.replaceChildren(...[['', '- Any -'], ...list].map(([v, t]) => h('option', { value: v, selected: v === value }, t))); s.onchange = e => { set(e.target.value); changed(); }; };
   fill('#year', YEAR.options, year, YEAR.set); fill('#goal', PURPOSE.options, purpose, PURPOSE.set); fill('#process', Object.entries(NOMINATION), process, v => { process = v; });
   $('#clear').hidden = !(active.length || found);
-  $('#clear').onclick = () => { profile = emptyProfile(); process = ''; include.gpa = include.citizenship = false; clearSearch(); $('#ask').focus({ preventScroll: true }); };
+  $('#clear').onclick = () => { profile = emptyProfile(); process = ''; clearSearch(); $('#ask').focus({ preventScroll: true }); };
 }
-// The browser's Back button closes an open panel first, then an open page. Site pages have their own address, such as #privacy; awards and choices never go in the address bar.
+// The browser's Back button closes an open page. Site pages have their own address, such as #privacy; awards and choices never go in the address bar.
 addEventListener('popstate', e => {
-  if (panel.open) { // stay on the page behind the panel
-    const site = SITE_PAGES[openId]; panel.close(); history.pushState(openId ? { [site ? 'page' : 'award']: openId } : null, '', site ? `#${openId}` : location.pathname + location.search); return;
-  }
   if (!data) return;
   const name = location.hash.slice(1), was = openId;
-  if (SITE_PAGES[name]) { if (!e.state) history.replaceState({ page: name }, ''); return showPage(name, ...SITE_PAGES[name]()); }
+  if (SITE_PAGES[name]) { if (!e.state) history.replaceState({ page: name }, ''); showPage(name, ...SITE_PAGES[name]()); const card = name === 'saved' && was && document.querySelector(`#page [data-open="${was}"]`); if (card) { card.focus({ preventScroll: true }); card.scrollIntoView({ block: 'center' }); } return; }
   if (e.state?.award) return showAward(byId(e.state.award));
   if (!was) return;
   showPage(null); scrollTo(0, place); const from = document.querySelector(`[data-open="${was}"]`); (from?.closest('details:not([open])')?.querySelector('summary') || from)?.focus({ preventScroll: true });
@@ -304,34 +298,22 @@ function paintAsk() {
   $('#ask').placeholder = ai.on ? 'Ask AI' : 'Search by name';
 }
 
-// ---------- Shortlist ----------
+// ---------- Saved awards ----------
 function download(name, type, text) {
   const url = URL.createObjectURL(new Blob([text], { type })), a = h('a', { href: url, download: name });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function shortlistPanel() {
-  const now = new Date(), rows = data.awards.filter(a => shortlist.has(a.id)).map(a => evaluate(a, profile, ctx())).sort(byDeadline), title = h('h2', { id: 'panel-title', tabindex: '-1' }, 'Your shortlist');
-  if (!rows.length) return openPanel(title, h('p', {}, 'Nothing saved yet. Press Save beside any award in the list, then bring the list to a meeting with Melissa Welshans, Director of Student Fellowships.'));
-  const events = calendarEvents(rows.map(r => r.award), now), sheet = h('div', { class: 'sheet' });
-  const fill = () => {
-    const who = profileLines(profile, include);
-    sheet.replaceChildren(who.length ? h('p', { class: 'who' }, who.join(' · ')) : '', h('ol', { class: 'picks' }, rows.map(r => {
-      const x = shortlistItem(r, include, now);
-      return h('li', {}, h('div', { class: 'head' }, h('h3', {}, x.name), h('button', { type: 'button', class: 'noprint plain', onclick: () => { shortlist.delete(r.award.id); shortlistChanged(); shortlistPanel(); say(`${x.name} removed.`); } }, 'Remove', h('span', { class: 'sr' }, ` ${x.name}`))),
-        h('p', {}, h('strong', {}, x.deadline)), x.more.map(m => h('p', { class: 'small' }, m)), h('p', {}, x.nomination), h('p', {}, h('strong', {}, 'Next step: '), x.next),
-        bullets('To confirm', x.confirm), bullets("You'd also need", x.needs), bullets('If you win', x.after),
-        h('p', { class: 'links' }, x.links.map((u, i) => link(u, u, `, ${i || !r.award.hamilton_url ? 'official site' : 'Hamilton page'} for ${x.name}`))));
-    })), h('p', { class: 'small' }, `Award data last checked on ${plainDate(data.meta.last_checked)}. Confirm details with the official site or the fellowships office.`));
-  };
-  fill();
-  const opt = (k, label) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: include[k], onchange: e => { include[k] = e.target.checked; fill(); } }), label);
-  openPanel(title, h('div', { class: 'noprint' }, h('p', {}, 'Bring this to ', link(data.meta.compass_url, 'a meeting with Melissa Welshans', 'in Compass'), ', Director of Student Fellowships.'),
-    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: () => print() }, 'Print or save as PDF'),
-      events.length ? h('button', { type: 'button', onclick: () => download('fellowship-deadlines.ics', 'text/calendar;charset=utf-8', makeIcs(rows.map(r => r.award), new Date())) }, `Add ${plural(events.length, 'date')} to calendar`) : null,
-      h('button', { type: 'button', onclick: () => download('fellowship-shortlist.txt', 'text/plain;charset=utf-8', shortlistText(rows, profile, include, data.meta, new Date())) }, 'Download as text'),
-      h('button', { type: 'button', onclick: () => { if (!confirm('Remove every award from your saved list?')) return; shortlist.clear(); shortlistChanged(); shortlistPanel(); say('Your saved list is empty.'); } }, 'Clear saved awards')),
-    h('p', { class: 'small' }, 'This list is kept only in this browser on this device. On a shared computer, clear it when you finish.'),
-    h('p', { class: 'ticks' }, opt('gpa', 'Include my GPA range'), opt('citizenship', 'Include my citizenship'))), sheet);
+// The same cards as in the main list. Downloads leave out the student's GPA and citizenship, and printing hides the marks based on them.
+function savedPage() {
+  const rows = data.awards.filter(a => shortlist.has(a.id)).map(a => evaluate(a, profile, ctx())).sort(byDeadline), awards = rows.map(r => r.award), events = calendarEvents(awards, new Date());
+  const button = (text, onclick) => h('button', { type: 'button', onclick }, text);
+  return ['Saved awards', [back(), h('div', { class: 'mast' }, h('h1', { tabindex: '-1', id: 'page-title' }, 'Saved awards')),
+    h('p', { class: 'small noprint saved-note' }, "You're a guest. Saved awards are kept only in this browser on this device. Login isn't available yet."),
+    !rows.length ? h('p', {}, 'Nothing saved yet. Press the star on any award to keep it here.') : [
+      h('div', { class: 'actions noprint' }, button('Print', () => print()), events.length ? button(`Add ${plural(events.length, 'date')} to calendar`, () => download('fellowship-deadlines.ics', 'text/calendar;charset=utf-8', makeIcs(awards, new Date()))) : null,
+        button('Download as text', () => download('saved-fellowships.txt', 'text/plain;charset=utf-8', shortlistText(rows, profile, {}, data.meta, new Date()))),
+        button('Clear saved awards', () => { if (!confirm('Remove every award from your saved list?')) return; shortlist.clear(); keepSaved(); paintSaved(); toast('Your saved list is empty.'); $('#page-title').focus({ preventScroll: true }); })),
+      h('h2', { class: 'sr' }, 'Your saved fellowships'), h('div', { class: 'cols', 'aria-hidden': 'true' }, ['Fellowships', 'Eligibility', 'Purpose', 'Application Process'].map(t => h('span', {}, t))), h('ul', { class: 'rows' }, rows.map(row))]].flat()];
 }
 
 // ---------- Site pages ----------
@@ -341,6 +323,7 @@ const part = (title, ...body) => h('section', {}, h('h2', {}, title), body), p =
 const sitePage = (title, ...body) => [title, [back(), h('div', { class: 'mast' }, h('h1', { tabindex: '-1', id: 'page-title' }, title)), h('div', { class: 'body text' }, h('p', { class: 'small' }, `Last updated: ${UPDATED}`), body)]];
 const checkedLine = () => { const n = data.awards.filter(a => a.verified).length; return n === data.awards.length ? 'The fellowships office has checked every award.' : n ? `The fellowships office has checked ${n} of ${data.awards.length} awards so far.` : "This is a draft. The fellowships office hasn't checked the award information yet."; };
 const SITE_PAGES = {
+  saved: savedPage,
   terms: () => sitePage('Terms',
     p('By using Fellowship Finder you agree to these terms and the ', h('a', { href: '#privacy' }, 'Privacy page'), ". They're short on purpose."),
     part('What Fellowship Finder is', p('Fellowship Finder is a student project by HamApps, made at the request of the Director of Student Fellowships. It is not an official Hamilton College website. It is free, and it may change or shut down at any time.')),
@@ -353,9 +336,9 @@ const SITE_PAGES = {
   privacy: () => sitePage('Privacy',
     p(h('strong', {}, 'The short version: '), "your choices and saved awards stay in this browser. They aren't sent to HamApps, Hamilton, the fellowships office or other students.", ai.on ? ' If you search with the AI, what you type is sent to an AI service.' : ''),
     part('Your choices and saved awards', list('The year, citizenship, GPA range, purpose and application process you pick are matched to awards by code running in your browser. None of it is sent anywhere.',
-      'We never ask for your name, email or student ID, and every filter is optional, including GPA.', 'Refreshing or closing the page clears the choices you picked.', 'Awards you save are kept in this browser, on this device, so they are still there when you come back. Only the list of awards is kept, never your year, citizenship or GPA. Anyone who uses the same browser can see it. To erase it, open Saved and press Clear saved awards, or clear your browser data.',
+      'We never ask for your name, email or student ID, and every filter is optional, including GPA.', 'Refreshing or closing the page clears the choices you picked.', 'Awards you save are kept in this browser, on this device, so they are still there when you come back. Only the list of awards is kept, never your year, citizenship or GPA. Anyone who uses the same browser can see it. To erase it, click the Guest icon at the top and press Clear saved awards, or clear your browser data.',
       'There are no accounts, cookies or visitor tracking.',
-      'If you print or download your saved awards, that copy is yours. Your GPA range and citizenship are left out unless you choose to add them.')),
+      'If you print or download your saved awards, that copy is yours. Your GPA range and citizenship are left out.')),
     part('AI help', ai.on ? list('AI help is on. When you search for something other than an award’s name, what you typed is sent to an AI model run by Amazon Web Services. The filters you pick are never sent, even though they show inside the search box.',
       "We don't save what you type, and the AI service is set not to keep it. Amazon's one stated exception is content its systems flag as possible child sexual abuse material.",
       'Before sending, we remove what looks like an email address, phone number, ID number or GPA. That can miss things, so leave out personal details.', 'You never have to use it. Everything else works without it.')
@@ -374,7 +357,7 @@ history.scrollRestoration = 'manual';
 try {
   const res = await fetch('data.json'); if (!res.ok) throw new Error();
   data = await res.json();
-  $('#open-shortlist').addEventListener('click', shortlistPanel); loadSaved(); paintSaved();
+  loadSaved();
   const first = SITE_PAGES[location.hash.slice(1)]; history.replaceState(null, ''); setUpAsk(); paintAsk(); refresh(); $('#app').hidden = false; $('#loading').remove(); if (first) showPage(location.hash.slice(1), ...first());
   if (HAS_AI) aiStatus().then(s => { ai = s; paintAsk(); if (openId === 'privacy') $('#page').replaceChildren(...SITE_PAGES.privacy()[1]); }); // the page never waits for this
 } catch {
