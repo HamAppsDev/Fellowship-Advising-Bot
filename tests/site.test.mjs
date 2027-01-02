@@ -5,50 +5,62 @@ import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 import AxeBuilder from '@axe-core/playwright';
 import { serve } from '../scripts/serve.mjs';
+import { siteData } from '../scripts/site-data.mjs';
+import { demoHandler } from '../server/demo.js';
+import { TAG_LABEL } from '../site/match.js';
 
 const server = await serve(0), base = `http://127.0.0.1:${server.address().port}/`;
+// The same site with the practice AI, because awards are saved from its answers.
+const aiServer = await serve(0, { ai: demoHandler(siteData().awards) }), aiBase = `http://127.0.0.1:${aiServer.address().port}/`;
 const browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' }));
-test.after(async () => { await browser.close(); server.close(); });
-async function open(opts = {}) {
+test.after(async () => { await browser.close(); server.close(); aiServer.close(); });
+async function open(opts = {}, at = base) {
   const context = await browser.newContext({ viewport: { width: 1200, height: 900 }, ...opts }), page = await context.newPage();
   page.setDefaultTimeout(5000); page.requests = []; page.problems = [];
   page.on('request', r => page.requests.push(r)); page.on('pageerror', e => page.problems.push(e.message)); page.on('console', m => m.type() === 'error' && page.problems.push(m.text()));
   await page.clock.setFixedTime(new Date('2026-12-25T17:00:00Z'));
-  await page.goto(base); await page.waitForSelector('.row'); return page;
+  await page.goto(at); await page.waitForSelector('.row'); if (at === aiBase) await page.waitForSelector('#ask-area.ai'); return page;
 }
 const tap = (page, name) => page.getByRole('button', { name, exact: true }).click(), count = page => page.locator('#count-line').innerText(), pick = async (page, ...values) => { for (const v of values) await page.selectOption('#elig', v); };
 const openAward = async (page, name) => { await page.fill('#ask', name); await page.keyboard.press('Enter'); await page.waitForSelector('#page:not([hidden])'); return page.locator('#page').innerText(); };
+const save = async (page, q, name) => { await page.fill('#ask', `When is ${q} due?`); await page.keyboard.press('Enter'); await page.locator('#answer').getByRole('button', { name: `Save ${name}` }).click(); };
 const row = (page, name) => page.locator('.row', { has: page.locator('.open', { hasText: name }) });
 
 test('choices never leave the page or get saved', async () => {
   const page = await open(); await page.selectOption('#ask-year', 'sophomore'); await pick(page, 'cit:pr', 'gpa:low'); await page.selectOption('#goal', 'research'); await page.selectOption('#process', 'no');
-  await openAward(page, 'international summer'); await page.locator('#page .save').click(); await page.locator('#open-shortlist').click(); await page.waitForSelector('.picks'); await tap(page, 'Close'); await page.goBack(); await page.fill('#ask', 'peace'); await page.waitForTimeout(200);
+  await openAward(page, 'international summer'); await page.locator('.jump a').last().click(); await page.goBack(); await row(page, 'International Summer').locator('.save').click(); await page.locator('#open-shortlist').click(); await page.waitForSelector('.picks'); await tap(page, 'Close'); await page.fill('#ask', 'peace'); await page.waitForTimeout(200);
   const seen = page.requests.filter(r => !r.url().startsWith('blob:'));
   assert.ok(seen.every(r => r.url().startsWith(base) && r.method() === 'GET' && !r.postData()), 'only our own files');
   assert.deepEqual([...new Set(seen.map(r => new URL(r.url()).pathname + new URL(r.url()).search))].sort().filter(p => p !== '/icon.svg'), ['/', '/ai.js', '/app.js', '/commissioner.woff2', '/config.js', '/data.json', '/format.js', '/hamapps.png', '/match.js', '/redact.js', '/style.css']);
-  assert.deepEqual(await page.evaluate(async () => [document.cookie, localStorage.length, sessionStorage.length, (await indexedDB.databases()).length, location.search, location.hash, JSON.stringify(history.state)]), ['', 0, 0, 0, '', '', 'null'], 'nothing is stored');
-  await page.reload(); await page.waitForSelector('.row'); assert.match(await count(page), /^78 fellowships/); assert.equal(await page.locator('#ask-year').inputValue(), ''); assert.equal(await page.locator('#count').textContent(), '0'); assert.deepEqual(page.problems, []);
+  assert.deepEqual(await page.evaluate(async () => [document.cookie, JSON.stringify(localStorage), sessionStorage.length, (await indexedDB.databases()).length, location.search, location.hash, JSON.stringify(history.state)]), ['', JSON.stringify({ 'saved-awards': '["isrf"]' }), 0, 0, '', '', 'null'], 'only the saved award is stored');
+  await page.reload(); await page.waitForSelector('.row'); assert.match(await count(page), /^78 fellowships/); assert.equal(await page.locator('#ask-year').inputValue(), ''); assert.equal(await page.locator('.chip').count(), 0); assert.equal(await page.locator('#count').textContent(), '1'); assert.deepEqual(page.problems, []);
 });
 
 test('every award shows from the start, with the soonest deadline first', async () => {
   for (const viewport of [{ width: 1200, height: 900 }, { width: 390, height: 800 }]) {
-    const page = await open({ viewport }); assert.equal(await page.locator('.row:visible').count(), 78); assert.match(await page.locator('.row').first().innerText(), /Projects for Peace/); const ask = await page.locator('#ask').boundingBox(); assert.ok(ask.y < 400, 'the ask box is on the first screen');
-    const rows = await page.locator('.row').allInnerTexts(), closed = rows.map(t => /Closed for this cycle/.test(t)); assert.ok(closed.indexOf(true) > closed.lastIndexOf(false), 'closed awards come last');
+    const page = await open({ viewport }); assert.equal(await page.locator('.row').count(), 78); const past = await page.locator('.past-list .row').count(); assert.ok(past > 0); assert.equal(await page.locator('.row:visible').count(), 78 - past, 'past deadlines start closed'); assert.match(await page.locator('.row').first().innerText(), /Projects for Peace/); const ask = await page.locator('#ask').boundingBox(); assert.ok(ask.y < 400, 'the ask box is on the first screen');
+    const rows = await page.locator('.row').allTextContents(), closed = rows.map(t => /Closed for this cycle/.test(t)); assert.ok(closed.indexOf(true) > closed.lastIndexOf(false), 'closed awards come last');
     assert.ok(rows.every(t => /Deadline: \S/.test(t) && !/undefined|null|\[object/.test(t))); assert.doesNotMatch(await page.locator('body').innerText(), /you are eligible|you're eligible\b(?!, please ask)/i); assert.deepEqual(page.problems, []);
   }
 });
 
+test('awards with past deadlines are in their own menu, which stays open when a filter changes', async () => {
+  const page = await open(), menu = page.locator('.past-list'), summary = menu.locator('summary'); assert.match(await summary.innerText(), /^Past deadlines \(\d+\)$/);
+  await summary.click(); const texts = await menu.locator('.row').allInnerTexts(); assert.ok(texts.every(t => /Closed for this cycle/.test(t))); assert.match(await summary.innerText(), new RegExp(`\\(${texts.length}\\)`)); assert.ok((await page.locator('#cards > .rows .row').allInnerTexts()).every(t => !/Closed for this cycle/.test(t)));
+  await page.waitForTimeout(100); await page.selectOption('#goal', 'research'); assert.equal(await menu.locator('.row').first().isVisible(), true); await menu.locator('.open').first().click(); await page.waitForSelector('#page:not([hidden])'); await page.goBack(); await page.waitForSelector('#app:not([hidden])'); assert.equal(await menu.locator('.row').first().isVisible(), true); assert.deepEqual(page.problems, []);
+});
+
 test('filters narrow the list, can be removed one at a time, and agree with the year in the ask box', async () => {
   const page = await open(); await page.selectOption('#ask-year', 'junior'); await pick(page, 'cit:us'); await page.selectOption('#goal', 'research'); assert.deepEqual(await page.locator('.chip').evaluateAll(l => l.map(c => c.firstChild.textContent)), ['Junior', 'U.S. citizen']);
-  assert.match(await count(page), /^\d+ fellowships might fit you/); const few = Number((await count(page)).match(/^\d+/)[0]); assert.ok(few > 0 && few < 25); assert.equal(await page.locator('#cards > .rows .row').count(), few);
+  assert.match(await count(page), /^\d+ fellowships might fit you/); const few = Number((await count(page)).match(/^\d+/)[0]); assert.ok(few > 0 && few < 25); assert.equal(await page.locator('#cards > .rows .row, .past-list .row').count(), few);
   assert.match(await row(page, 'International Summer').innerText(), /Looks like you can apply/); assert.match(await page.locator('.nofit').innerText(), /probably don't fit[\s\S]*Goldwater/); assert.match(await row(page, 'Goldwater').innerText(), /Closed, and you'd be past it next year/); assert.match(await row(page, 'Spencer').innerText(), /For graduate students/);
   await page.locator('.chip').first().click(); assert.equal(await page.locator('#ask-year').inputValue(), ''); await pick(page, 'cit:other'); await page.locator('.chip', { hasText: 'U.S. citizen' }).click(); assert.match(await page.locator('.nofit').innerText(), /Not open to your citizenship/);
-  await tap(page, 'Clear filters'); await page.selectOption('#process', 'yes'); assert.ok((await page.locator('.row').allInnerTexts()).every(t => /Through Hamilton first/.test(t))); await tap(page, 'Clear filters'); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#clear').isVisible(), false);
+  await tap(page, 'Clear filters'); await page.selectOption('#process', 'yes'); assert.ok((await page.locator('.row').allTextContents()).every(t => /Through Hamilton first/.test(t))); await tap(page, 'Clear filters'); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#clear').isVisible(), false);
   assert.deepEqual(await page.locator('#elig optgroup').evaluateAll(l => l.map(g => g.label)), ['Class year', 'Citizenship', 'GPA']); assert.deepEqual(page.problems, []);
 });
 
 test('Back closes an open panel first, then returns to the same place in the list', async () => {
-  const page = await open(); await row(page, 'Goldwater').locator('.open').click(); assert.equal(await page.locator('#app').isVisible(), false); await page.locator('#page .save').click(); await page.locator('#open-shortlist').click(); await page.goBack(); assert.equal(await page.locator('#panel').isVisible(), false); assert.match(await page.locator('#page-title').innerText(), /Goldwater/);
+  const page = await open({}, aiBase); await save(page, 'Goldwater', 'Goldwater Scholarship'); await page.locator('.past-list summary').click(); await row(page, 'Goldwater').locator('.open').click(); assert.equal(await page.locator('#app').isVisible(), false); await page.locator('#open-shortlist').click(); await page.goBack(); assert.equal(await page.locator('#panel').isVisible(), false); assert.match(await page.locator('#page-title').innerText(), /Goldwater/);
   await page.locator('footer').getByRole('link', { name: 'Terms' }).click(); await page.waitForFunction(() => document.querySelector('#page-title').textContent === 'Terms'); await page.goBack(); await page.waitForFunction(() => /Goldwater/.test(document.querySelector('#page-title').textContent));
   await page.goBack(); await page.waitForSelector('#app:not([hidden])'); assert.ok(await page.evaluate(() => scrollY > 1000)); assert.match(await page.evaluate(() => document.activeElement.textContent), /Goldwater/); assert.deepEqual(page.problems, []);
 });
@@ -60,28 +72,42 @@ test('typing part of a name finds the award without any AI', async () => {
 
 test('an award page has everything: rules, steps, dates and links', async () => {
   const page = await open(); await page.selectOption('#ask-year', 'sophomore'); await pick(page, 'cit:us'); const text = await openAward(page, 'udall');
-  assert.match(text, /Application Process\s+Through Hamilton first[\s\S]*Class Year\s+✓[\s\S]*Sophomores and juniors\s+You'll be a sophomore at the deadline[\s\S]*Citizenship\s+✓[\s\S]*U\.S\. citizens and permanent residents[\s\S]*Minimum GPA\s+Not listed/);
-  assert.match(text, /How to Apply[\s\S]*Meet with Melissa Welshans\.[\s\S]*Send your intent to apply by Wednesday, February 3, 2027 at noon Eastern\.[\s\S]*full campus application by Wednesday, February 17, 2027[\s\S]*Book a meeting with Melissa Welshans[\s\S]*Deadlines[\s\S]*Requirements[\s\S]*Helpful to have[\s\S]*Links/);
+  assert.match(text, /About[\s\S]*Purpose: Public service, Money for college\s+Who can apply[\s\S]*Class year\s+✓[\s\S]*Sophomores and juniors\s+You'll be a sophomore at the deadline[\s\S]*Citizenship\s+✓[\s\S]*U\.S\. citizens and permanent residents[\s\S]*Minimum GPA\s+Not listed/);
+  assert.match(text, /Requirements[\s\S]*Helpful to have[\s\S]*Deadline\s+Wednesday, February 3, 2027 at noon Eastern\s+Intent to apply due on campus: 40 days left\.\s+This is an early step[\s\S]*How to apply\s+Meet with Melissa Welshans\.[\s\S]*Book a meeting with Melissa Welshans[\s\S]*Send your intent to apply by Wednesday, February 3, 2027 at noon Eastern\.[\s\S]*full campus application by Wednesday, February 17, 2027[\s\S]*Links/);
   assert.match(await page.locator('#page .button').getAttribute('href'), /starfish/); assert.equal(await page.locator('#page').getByRole('link', { name: /Hamilton students who have won/ }).getAttribute('href'), 'https://www.hamilton.edu/academics/centers/fellowships/recipients/home');
   const [d] = await Promise.all([page.waitForEvent('download'), tap(page, 'Add to calendar')]); assert.match(fs.readFileSync(await d.path(), 'utf8'), /DTSTART:20270203T170000Z/); await page.goBack();
-  const bad = []; for (let i = 0; i < 78; i++) { await page.locator('.row .open').nth(i).evaluate(e => e.click()); const t = await page.locator('#page').innerText(); if (!/How to Apply[\s\S]*Deadlines[\s\S]*Links/.test(t) || /undefined|null|\[object/.test(t) || !/^https?:/.test(await page.locator('#page .button').getAttribute('href'))) bad.push(i); await page.goBack(); await page.waitForSelector('#app:not([hidden])'); }
+  const bad = []; for (let i = 0; i < 78; i++) { await page.locator('.row .open').nth(i).evaluate(e => e.click()); const t = await page.locator('#page').innerText(); if (!/About[\s\S]*Who can apply[\s\S]*Deadline[\s\S]*How to apply[\s\S]*Links/.test(t) || /undefined|null|\[object/.test(t) || !/^https?:/.test(await page.locator('#page .button').getAttribute('href'))) bad.push(i); await page.goBack(); await page.waitForSelector('#app:not([hidden])'); }
   assert.deepEqual(bad, [], 'every award page is complete'); assert.deepEqual(page.problems, []);
 });
 
+test('the purpose filter uses the same words as the awards', async () => {
+  const page = await open(); assert.deepEqual(await page.locator('#goal option').allInnerTexts(), ['- Any -', ...Object.values(TAG_LABEL)]);
+  for (const [tag, name] of Object.entries(TAG_LABEL)) { await page.selectOption('#goal', tag); const rows = await page.locator('.row .cell:nth-child(3)').allTextContents(); assert.ok(rows.length && rows.every(t => t.includes(name)), name); }
+  assert.deepEqual(page.problems, []);
+});
+
+test('the menu on an award page jumps to each part and marks it, with no Save or back button in the way', async () => {
+  const page = await open({ viewport: { width: 390, height: 800 }, reducedMotion: 'reduce' }); await openAward(page, 'udall'); assert.equal(await page.locator('#page .save, #page .back').count(), 0);
+  for (const name of ['Links', 'How to apply', 'Deadline', 'Who can apply', 'About']) {
+    await page.locator('.jump').getByRole('link', { name, exact: true }).click(); assert.equal(await page.locator('.jump [aria-current]').innerText(), name); assert.equal(await page.evaluate(() => document.activeElement.querySelector('h2').textContent), name); assert.ok(await page.locator('#page h2', { hasText: name }).evaluate(e => { const y = e.getBoundingClientRect().top; return y >= document.querySelector('.jump').getBoundingClientRect().bottom && y < innerHeight; }), `${name} is in view`);
+  }
+  await page.mouse.wheel(0, 1e5); await page.waitForFunction(() => document.querySelector('.jump [aria-current]').textContent === 'Links'); assert.equal(new URL(page.url()).hash, ''); await page.goBack(); await page.waitForSelector('#app:not([hidden])'); assert.deepEqual(page.problems, []);
+});
+
 test('a date from an official site is never credited to Hamilton', async () => {
-  const page = await open(); assert.match(await row(page, 'Davis-Putter').innerText(), /From the official site: April 1 each year/); assert.match(await openAward(page, 'mandela'), /Deadlines[\s\S]*from the award's own site, checked January 1, 2027/); assert.deepEqual(page.problems, []);
+  const page = await open(); assert.match(await row(page, 'Davis-Putter').innerText(), /From the official site: April 1 each year/); assert.match(await openAward(page, 'mandela'), /Deadline[\s\S]*from the award's own site, checked January 1, 2027/); assert.deepEqual(page.problems, []);
 });
 
 test('a broken link leads to a person, and what comes after winning is not a requirement to apply', async () => {
   const page = await open(), text = await openAward(page, 'microsoft');
-  assert.match(text, /How to Apply\s+We don't have a working link[\s\S]*Ask Melissa Welshans where to apply[\s\S]*If You Win\s+This comes after you're chosen\. You don't need it to apply\.\s+Complete a paid summer internship/); assert.doesNotMatch(text, /Requirements/); assert.match(await page.locator('#page .button').getAttribute('href'), /starfish/); await page.goBack();
+  assert.match(text, /How to apply\s+We don't have a working link[\s\S]*Ask Melissa Welshans where to apply[\s\S]*If you win\s+This comes after you're chosen\. You don't need it to apply\.\s+Complete a paid summer internship/); assert.doesNotMatch(text, /\bRequirements\b/); assert.match(await page.locator('#page .button').getAttribute('href'), /starfish/); await page.goBack();
   assert.match(await openAward(page, 'gates cambridge'), /Requirements[\s\S]*Gain admission to Cambridge/); assert.match(await page.locator('#page .button').innerText(), /official site/); assert.deepEqual(page.problems, []);
 });
 
 test('saved awards have deadlines and next steps, and can be printed or downloaded', async () => {
-  const page = await open({ acceptDownloads: true }); assert.equal(await page.locator('#open-shortlist').isVisible(), false);
+  const page = await open({ acceptDownloads: true }, aiBase); assert.equal(await page.locator('#open-shortlist').isVisible(), false);
   await pick(page, 'year:sophomore', 'cit:other');
-  for (const [q, name] of [['international summer', 'International Summer Research Fellowship (ISRF)'], ['beinecke', 'Beinecke Memorial Scholarship'], ['udall', 'Udall Scholarship']]) { await openAward(page, q); await page.locator('#page').getByRole('button', { name: `Save ${name}` }).click(); await page.goBack(); }
+  for (const [q, name] of [['ISRF', 'International Summer Research Fellowship (ISRF)'], ['beinecke', 'Beinecke Memorial Scholarship'], ['udall', 'Udall Scholarship']]) await save(page, q, name);
   await page.locator('#open-shortlist').click(); assert.match(await page.locator('#count').innerText(), /3/);
   const get = async name => { const [d] = await Promise.all([page.waitForEvent('download'), page.locator('#panel').getByRole('button', { name }).click()]); return fs.readFileSync(await d.path(), 'utf8'); };
   const text = await get(/text/); assert.match(text, /No campus nomination\r\n   Preliminary form due on campus: Wednesday, February 10, 2027 at noon Eastern\r\n   Full campus application: Monday, February 22, 2027 at noon Eastern/);
@@ -89,6 +115,19 @@ test('saved awards have deadlines and next steps, and can be printed or download
   assert.doesNotMatch(await page.locator('.who').innerText(), /Citizenship/); await page.getByLabel('Include my citizenship').check(); assert.match(await page.locator('.who').innerText(), /Citizenship/);
   await tap(page, 'Remove Udall Scholarship'); assert.equal(await page.locator('.picks > li').count(), 2); assert.equal(await page.locator('#count').textContent(), '2');
   await page.emulateMedia({ media: 'print' }); assert.equal(await page.locator('#app').isVisible(), false); assert.equal(await page.locator('.picks').isVisible(), true); assert.deepEqual(page.problems, []);
+});
+
+test('saved awards are still there after leaving, show in other tabs, and can be cleared', async () => {
+  const page = await open(), count = p => p.locator('#count').textContent(), again = async () => { const p = await page.context().newPage(); p.setDefaultTimeout(5000); await p.clock.setFixedTime(new Date('2026-12-25T17:00:00Z')); await p.goto(base); await p.waitForSelector('.row'); return p; };
+  await row(page, 'Udall').locator('.save').click(); const other = await again(); assert.equal(await count(other), '1'); assert.equal(await row(other, 'Udall').locator('.save').getAttribute('aria-pressed'), 'true');
+  await row(other, 'Beinecke').locator('.save').click(); await page.waitForFunction(() => document.querySelector('#count').textContent === '2'); await other.close(); await page.reload(); await page.waitForSelector('.row'); assert.equal(await count(page), '2');
+  await page.locator('#open-shortlist').click(); page.once('dialog', d => d.dismiss()); await tap(page, 'Clear saved awards'); assert.equal(await page.locator('.picks > li').count(), 2); page.once('dialog', d => d.accept()); await tap(page, 'Clear saved awards'); assert.match(await page.locator('#panel-body').innerText(), /Nothing saved yet/);
+  assert.equal(await page.evaluate(() => localStorage.length), 0); await page.reload(); await page.waitForSelector('.row'); assert.equal(await page.locator('#open-shortlist').isVisible(), false); assert.deepEqual(page.problems, []);
+});
+
+test('unreadable or blocked storage never breaks the page', async () => {
+  const page = await open(); for (const bad of ['{', '5', 'null', '["gone",7,"udall"]']) { await page.evaluate(v => localStorage.setItem('saved-awards', v), bad); await page.reload(); await page.waitForSelector('.row'); assert.equal(await page.locator('#count').textContent(), bad.includes('udall') ? '1' : '0'); }
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } })); await page.reload(); await page.waitForSelector('.row'); await row(page, 'Udall').locator('.save').click(); assert.equal(await page.locator('#count').textContent(), '1'); assert.deepEqual(page.problems, []);
 });
 
 test('Terms and Privacy have their own pages and addresses', async () => {
@@ -105,14 +144,14 @@ test('it works with only a keyboard', async () => {
 
 for (const [name, viewport] of [['desktop', { width: 1200, height: 900 }], ['small phone', { width: 320, height: 640 }]])
   test(`no WCAG 2.2 AA problems found by axe, and no sideways scrolling: ${name}`, async () => {
-    const page = await open({ viewport });
+    const page = await open({ viewport }, aiBase);
     const check = async where => {
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
       assert.deepEqual(violations.map(v => `${where}: ${v.id} ${v.nodes[0].html.slice(0, 150)}`), []);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} scrolls sideways`);
     };
-    await check('start'); await page.fill('#ask', 'fulbright'); await check('name matches'); await pick(page, 'year:junior', 'cit:us'); await check('filtered');
-    await openAward(page, 'udall'); await page.evaluate(() => document.querySelectorAll('#page details').forEach(d => { d.open = true; })); await page.locator('#page .save').click(); await check('award');
+    await check('start'); await page.fill('#ask', 'fulbright'); await check('name matches'); await pick(page, 'year:junior', 'cit:us'); await check('filtered'); await page.locator('.past-list summary').click(); await check('past deadlines');
+    await openAward(page, 'udall'); await page.evaluate(() => document.querySelectorAll('#page details').forEach(d => { d.open = true; })); await check('award'); await page.goBack(); await save(page, 'Udall', 'Udall Scholarship');
     await page.locator('#open-shortlist').click(); await page.waitForTimeout(250); await check('shortlist'); await tap(page, 'Close');
     for (const name of ['Terms', 'Privacy']) { await page.locator('footer').getByRole('link', { name }).click(); await page.waitForFunction(n => document.querySelector('#page-title').textContent === n, name); await check(name); }
   });

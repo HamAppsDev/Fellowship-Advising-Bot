@@ -43,10 +43,10 @@ The AI boxes are off on your computer, and on for the preview. To see them here 
 
 The ask box sits on top, with filters and every award below. A student:
 
-1. Asks the AI, types part of an award's name, or scrolls the list. The soonest deadlines come first.
+1. Asks the AI, types part of an award's name, or scrolls the list. The soonest deadlines come first, and awards that have closed for this cycle are in a "Past deadlines" menu at the end.
 2. Picks a year, citizenship, GPA range, purpose or application process to narrow the list. Everything is optional. Awards that probably don't fit move to the end, with the reason.
-3. Opens an award to see its own page: who can apply, how to apply, deadlines, requirements and links.
-4. Saves awards, then prints them or adds the dates to a calendar.
+3. Opens an award to see its own page, with a menu that jumps to About, Who can apply, Deadline, How to apply and Links.
+4. Saves awards, then prints them or adds the dates to a calendar. Saved awards are kept in that browser on that device, with no login or database. Nothing else a student picks is kept.
 
 Terms and Privacy have their own pages, linked at the bottom. Until the fellowships office has checked every award, Terms says so.
 

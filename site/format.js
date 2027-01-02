@@ -56,7 +56,7 @@ export function howToApply(a, time, now) {
     if (full) add(`Send the full campus application by ${full}.`);
     if (site) add('Read the full rules.', 'Hamilton has to nominate you before you can go further.', site); else add('Wait for the nomination.', 'Hamilton has to nominate you before you can go further.');
   } else if (nom === 'unclear') {
-    add('Ask Melissa Welshans how to apply.', "Hamilton's page doesn't make clear whether the college has to nominate you first.", 'meet'); if (site) add('Read about the award.', '', site);
+    add('Ask Melissa Welshans how to apply.', `She is the Director of Student Fellowships. ${a.nomination_required.status === 'conflict' ? "Hamilton's awards list says you don't need a campus nomination, but the award page says you do." : "Hamilton's page doesn't make clear whether the college has to nominate you first."}`, 'meet'); if (site) add('Read about the award.', '', site);
   } else {
     if (via) add(`${via.text}.`, 'Contact them first, because you apply through them.');
     if (site === 'official') add(time.state === 'unknown' ? 'Go to the official site and find the deadline.' : 'Go to the official site.', via ? 'Check what the club will ask for.' : "Hamilton doesn't have to nominate you, so look there for how to apply.", site);
