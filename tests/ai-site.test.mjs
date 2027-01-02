@@ -17,49 +17,45 @@ async function open(viewport = { width: 1200, height: 900 }) {
   await page.clock.setFixedTime(new Date('2026-12-25T17:00:00Z')); await page.goto(base); await page.waitForSelector('#ask-area.ai'); await page.waitForSelector('.row'); return page;
 }
 const tap = (page, name) => page.getByRole('button', { name, exact: true }).click();
-const settled = async page => { await page.waitForFunction(() => { const t = document.querySelector('#answer-body').textContent; return t && !/Looking that up/.test(t); }); return page.locator('#answer-body').innerText(); };
-const askQ = async (page, q) => { await page.fill('#ask', q); await page.keyboard.press('Enter'); await page.waitForFunction(() => document.querySelector('#answer-body').textContent); return settled(page); };
+const names = page => page.locator('.row .open').allInnerTexts(), count = page => page.locator('#count-line').innerText(), noted = page => page.locator('#search-note').innerText();
+const askQ = async (page, q) => { const n = page.posts.length; await page.fill('#ask', q); await page.keyboard.press('Enter'); await page.waitForFunction(() => !document.body.classList.contains('busy') && !/Press Enter/.test(document.querySelector('#search-note').textContent)); assert.equal(page.posts.length > n, true, 'asked the AI'); return await page.locator('#search-note').isVisible() ? noted(page) : ''; };
 
 test('the choices a student makes are never in an AI request', async () => {
-  const page = await open(); await page.selectOption('#ask-year', 'sophomore'); await page.selectOption('#goal', 'research'); for (const v of ['cit:pr', 'gpa:low']) await page.selectOption('#elig', v);
+  const page = await open(); await page.selectOption('#year', 'sophomore'); await page.selectOption('#goal', 'research'); for (const v of ['cit:pr', 'gpa:low']) await page.selectOption('#elig', v);
   assert.match(await askQ(page, 'When is Udall due? My GPA is 3.1, write to jo@hamilton.edu'), /we removed what looked like: (email and GPA|GPA and email)/);
   assert.deepEqual(page.posts.map(r => r.postDataJSON()), [{ task: 'ask', text: 'When is Udall due? My [GPA removed], write to [email removed]' }]);
   for (const r of page.posts) { const h = await r.allHeaders(); assert.equal(h.cookie, undefined); assert.equal(h.referer, undefined); assert.equal(new URL(r.url()).search, ''); }
   assert.deepEqual(page.problems, []);
 });
 
-test('the ask bar is ready on arrival, typed text can be read, and answers come from the award data', async () => {
-  const page = await open(), box = await page.locator('#ask').boundingBox(); assert.ok(box.y < 650, 'on the first screen');
-  const [ink, paper] = await page.locator('#ask').evaluate(e => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor]); assert.notEqual(ink, paper);
-  const a = await askQ(page, 'When is Udall due?'); assert.match(a, /Wednesday, February 3, 2027 at noon Eastern/); assert.match(a, /not the final application deadline/); assert.match(a, /Source: “2\/3\/27 at noon”/);
-  await page.locator('#answer .save').click(); assert.equal(await page.locator('#count').innerText(), '1'); await page.getByRole('button', { name: /Full details and how to apply/ }).click(); assert.match(await page.locator('#page').innerText(), /How to apply[\s\S]*Book a meeting/); await page.goBack(); assert.match(await page.locator('#answer').innerText(), /February 3, 2027/, 'the answer is still there');
-  assert.match(await askQ(page, 'What GPA does Schwarzman need?'), /Hamilton's page doesn't say/); assert.match(await askQ(page, 'What are my chances of winning Truman?'), /can't predict/); assert.match(await askQ(page, 'Write my essay for Truman'), /doesn't write or edit/);
-  assert.match(await askQ(page, 'Am I eligible for Udall as a junior?'), /can't confirm that you're eligible/); assert.match(await askQ(page, 'Tell me about the Zanzibar Prize'), /couldn't match/);
-  await tap(page, 'Close answer'); assert.equal(await page.locator('#answer').isVisible(), false); assert.deepEqual(page.problems, []);
+test('the search box is ready on arrival, and a question narrows the list to the awards it is about', async () => {
+  const page = await open(), box = await page.locator('#ask').boundingBox(); assert.ok(box.y < 650, 'on the first screen'); assert.equal(await page.locator('#ask').getAttribute('placeholder'), 'Ask AI'); assert.equal(await page.locator('.ask-row .spark').isVisible(), true);
+  const [ink, paper] = await page.locator('#ask').evaluate(e => [getComputedStyle(e).color, getComputedStyle(e.parentElement).backgroundColor]); assert.notEqual(ink, paper);
+  assert.equal(await askQ(page, 'When is Udall due?'), ''); assert.deepEqual(await names(page), ['Udall Scholarship']); assert.match(await page.locator('.row').innerText(), /Deadline: February 3, 2027 at noon Eastern/);
+  await page.locator('.row .open').click(); await page.goBack(); assert.deepEqual(await names(page), ['Udall Scholarship'], 'the search is still there');
+  await askQ(page, 'When is the Goldwater due?'); assert.equal(await page.locator('.row').isVisible(), true, 'a closed award is not hidden');
+  assert.match(await askQ(page, 'What are my chances of winning Truman?'), /can't predict/); assert.match(await askQ(page, 'Write my essay for Truman'), /doesn't write or edit/); assert.match(await askQ(page, 'Am I eligible for Udall?'), /can't confirm that you're eligible/); assert.deepEqual(await names(page), ['Udall Scholarship']);
+  assert.match(await askQ(page, 'Tell me about the Zanzibar Prize'), /found no match/); assert.equal((await names(page)).length, 78); assert.deepEqual(page.problems, []);
 });
 
-test('a question about a class year shows the complete list for that year', async () => {
-  const page = await open(); assert.match(await askQ(page, 'List the awards for sophomores'), /now shows awards that might fit sophomores/);
-  assert.equal(await page.locator('#ask-year').inputValue(), 'sophomore'); assert.match(await page.locator('#count-line').innerText(), /might fit you/);
-  assert.match(await askQ(page, 'List all the awards'), /The list is below/); assert.deepEqual(page.problems, []);
+test('a class year in a search sets that filter, and the next search takes it back', async () => {
+  const page = await open(), year = () => page.locator('#year').inputValue(); await askQ(page, 'List the awards for sophomores'); assert.equal(await year(), 'sophomore'); assert.match(await count(page), /might fit you/); assert.match(await page.locator('#top-chips').innerText(), /Sophomore/);
+  assert.match(await askQ(page, 'List all the awards'), /Every award is listed/); assert.equal(await year(), ''); await askQ(page, 'Which awards are open to international students?'); assert.match(await page.locator('#top-chips').innerText(), /Citizen of another country/);
+  await page.selectOption('#year', 'senior'); await askQ(page, 'When is Udall due?'); assert.equal(await year(), 'senior', "the student's own choice stays"); assert.equal(await page.locator('#chips .chip').count(), 0); assert.deepEqual(page.problems, []);
 });
 
 const SCIENCE = { status: 200, body: { kind: 'goal', award_ids: ['goldwater', 'isrf', 'nsf-grfp'], topics: [] } };
 const noAxe = async page => { const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa', 'best-practice']).analyze(); assert.deepEqual(violations.map(v => `${v.id} ${v.nodes[0].html.slice(0, 140)}`), []); };
-test('a goal gets a recommendation: the best match and why, what to do later, and what is out of reach and why', async () => {
-  const page = await open({ width: 390, height: 800 }); assert.equal(await page.locator('#ask').getAttribute('placeholder'), 'Ask AI'); assert.equal(await page.locator('.ask-row .spark').isVisible(), true);
-  broken = SCIENCE; await tap(page, 'I want to do black hole research'); assert.match(await settled(page), /3 awards could suit that/); await noAxe(page);
-  assert.match(await page.locator('#answer-body').innerText(), /What year are you\?/); await tap(page, 'Junior'); await page.selectOption('#elig', 'cit:us');
-  const text = await page.locator('#answer-body').innerText();
-  assert.match(text, /Start here\s+Best match for you\s+International Summer Research[\s\S]*Open to sophomores and juniors\. You'll be a junior[\s\S]*Good for later\s+NSF Graduate[\s\S]*Closed for this cycle[\s\S]*next year, you'd be a senior then[\s\S]*Strong match, but you can't apply\s+Goldwater[\s\S]*you'd be a senior then/);
-  await noAxe(page); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.selectOption('#elig', 'cit:other'); await page.locator('.chip', { hasText: 'U.S. citizen' }).click(); assert.match((await page.locator('#answer-body').innerText()).split("can't apply")[1], /NSF Graduate[\s\S]*Not open to/); // the recommendation follows the filters
-  broken = null; assert.deepEqual(page.posts.map(r => r.postDataJSON()), [{ task: 'ask', text: 'I want to do black hole research' }], 'one question, with no year or citizenship in it'); assert.deepEqual(page.problems, []);
-  await tap(page, 'Close answer'); assert.equal(await page.locator('#answer').isVisible(), false);
+test('a goal and the filters work together, in either order, and the results come into view on a phone', async () => {
+  const page = await open({ width: 390, height: 800 }); broken = SCIENCE; await tap(page, 'I want to do black hole research'); await page.waitForFunction(() => /^3 matching/.test(document.querySelector('#count-line').textContent)); assert.ok((await page.locator('.row').first().boundingBox()).y < 400); await noAxe(page);
+  await page.selectOption('#year', 'junior'); await page.selectOption('#elig', 'cit:us'); assert.match(await page.locator('.nofit').innerText(), /Goldwater/); await page.selectOption('#goal', 'undergraduate-support'); assert.deepEqual(await names(page), ['Goldwater Scholarship']); assert.match(await count(page), /No matching fellowships might fit you\. See the ones below/); await noAxe(page);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await tap(page, 'Clear filters'); assert.equal((await names(page)).length, 78);
+  await page.selectOption('#goal', 'undergraduate-support'); await askQ(page, 'I want to do black hole research'); assert.deepEqual(await names(page), ['Goldwater Scholarship']);
+  broken = null; assert.deepEqual(page.posts.map(r => r.postDataJSON()), Array(2).fill({ task: 'ask', text: 'I want to do black hole research' }), 'no filter is ever sent'); assert.deepEqual(page.problems, []);
 });
 
 test('typing only an award name never uses the AI', async () => {
-  const page = await open(); await page.fill('#ask', 'udall'); await page.keyboard.press('Enter'); await page.waitForSelector('#page:not([hidden])'); assert.equal(page.posts.length, 0); assert.deepEqual(page.problems, []);
+  const page = await open(); await page.fill('#ask', 'udall'); await page.keyboard.press('Enter'); assert.deepEqual(await names(page), ['Udall Scholarship']); assert.equal(page.posts.length, 0); assert.deepEqual(page.problems, []);
 });
 
 test('the Privacy page explains the AI when it is on', async () => {
@@ -68,13 +64,13 @@ test('the Privacy page explains the AI when it is on', async () => {
 
 test('if the AI fails, says off, or returns junk, the rest of the site still works', async () => {
   const page = await open();
-  for (const [status, body, want] of [[502, { error: 'failed' }, /didn't answer/], [503, { error: 'limit' }, /reached its limit/], [503, { error: 'off' }, /switched off/], [200, { kind: '<b>hi</b>', award_ids: ['made-up'], topics: ['odds'] }, /doesn't cover that/]]) { broken = { status, body }; assert.match(await askQ(page, 'When is Udall due?'), want); }
-  broken = null; await page.selectOption('#ask-year', 'junior'); assert.match(await page.locator('#count-line').innerText(), /might fit you/); assert.deepEqual(page.problems, []);
+  for (const [status, body, want] of [[502, { error: 'failed' }, /didn't answer/], [503, { error: 'limit' }, /reached its limit/], [503, { error: 'off' }, /switched off/], [200, { kind: '<b>hi</b>', award_ids: ['made-up'], topics: ['odds'] }, /found no match/]]) { broken = { status, body }; assert.match(await askQ(page, 'When is Udall due?'), want); }
+  broken = null; await page.selectOption('#year', 'junior'); assert.match(await page.locator('#count-line').innerText(), /might fit you/); assert.deepEqual(page.problems, []);
 });
 
 test('a busy reply from Amazon is tried again instead of shown as an error', async () => {
   const page = await open(); broken = { status: 429, body: {} }; setTimeout(() => { broken = null; }, 1200);
-  await page.clock.resume(); assert.match(await askQ(page, 'When is Udall due?'), /February 3, 2027/); assert.ok(page.posts.length >= 2);
+  await page.clock.resume(); assert.equal(await askQ(page, 'When is Udall due?'), ''); assert.deepEqual(await names(page), ['Udall Scholarship']); assert.ok(page.posts.length >= 2);
 });
 
 for (const viewport of [{ width: 1200, height: 900 }, { width: 320, height: 640 }]) test(`no accessibility problems found in the ask bar at ${viewport.width}px`, async () => {

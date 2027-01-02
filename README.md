@@ -41,10 +41,10 @@ The AI boxes are off on your computer, and on for the preview. To see them here 
 
 ## How the page works
 
-The ask box sits on top, with filters and every award below. A student:
+The AI search sits on top, with filters and every award below. Both narrow the same list. A student:
 
-1. Asks the AI, types part of an award's name, or scrolls the list. The soonest deadlines come first, and awards that have closed for this cycle are in a "Past deadlines" menu at the end.
-2. Picks a year, citizenship, GPA range, purpose or application process to narrow the list. Everything is optional. Awards that probably don't fit move to the end, with the reason.
+1. Tells the AI what they want to do, types part of an award's name, or scrolls the list. The AI only filters the list: it writes nothing. The soonest deadlines come first, and awards that have closed for this cycle are in a "Past deadlines" menu at the end.
+2. Picks a year, citizenship, GPA range, purpose or application process to narrow it further. Each choice also shows inside the search box, and none is sent to the AI. Everything is optional. Awards that probably don't fit move to the end, with the reason.
 3. Opens an award to see its own page, with a menu that jumps to About, Who can apply, Deadline, How to apply and Links.
 4. Saves awards, then prints them or adds the dates to a calendar. Saved awards are kept in that browser on that device, with no login or database. Nothing else a student picks is kept.
 
@@ -52,9 +52,9 @@ Terms and Privacy have their own pages, linked at the bottom. Until the fellowsh
 
 The look uses Hamilton's blue and buff. Hamilton's own font, Mallory, is licensed to the college, so the site uses Commissioner, a free font (`site/commissioner-license.txt`).
 
-One box handles search and questions. Typing part of an award's name finds it in the browser, for free. Only a question goes to the AI.
+One box handles search and questions. Typing part of an award's name finds it in the browser, for free. Only other searches go to the AI, which returns up to 30 awards. A class year in a search, such as "research as a junior", also sets that filter.
 
-Each question is answered on its own, so students should name the award each time. If the AI is off, everything else still works.
+Each search starts fresh. If the AI is off, everything else still works.
 
 ## How the AI help works
 
