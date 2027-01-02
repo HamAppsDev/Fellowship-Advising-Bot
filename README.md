@@ -41,12 +41,14 @@ The AI boxes are off on your computer, and on for the preview. To see them here 
 
 ## How the page works
 
-It is one short page. A student can:
+It opens with one question and nothing else to figure out. A student:
 
-1. Ask a question in the bar at the top.
-2. Tap a class year and citizenship, and optionally pick an interest, concentration and GPA range. The awards that might fit appear straight away.
-3. Open an award to see "Can I apply?", "When is it due?" and "What do I do?" in a side panel.
-4. Save awards, then print the shortlist or add its dates to a calendar.
+1. Taps what they want to do, their year and their citizenship. Any question can be skipped.
+2. Sees three awards to start with, soonest deadline first, and can show the rest. Their answers appear as one sentence, and each part can be changed in place.
+3. Opens an award to see "Can I apply?", "When is it due?" and "What do I do?" in a side panel.
+4. Saves awards, then prints them or adds the dates to a calendar.
+
+One box handles search and questions. Typing part of an award's name finds it in the browser, for free. Only a question goes to the AI.
 
 Each question is answered on its own, so students should name the award each time. If the AI is off, everything else still works.
 

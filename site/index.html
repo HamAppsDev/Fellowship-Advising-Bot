@@ -12,39 +12,31 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<a class="skip" href="#picker">Skip to the awards</a>
-<header class="hero">
-  <div class="wrap">
-    <div class="bar"><p class="id"><span class="brand">Fellowship Finder</span> <span class="tagline">Unofficial student project. <span id="draft"></span></span></p><button type="button" id="open-shortlist" class="short">Shortlist <span id="count">0</span></button></div>
-    <h1>Find a fellowship you can apply for</h1>
-    <div id="ask-area" hidden>
-      <form id="ask-form" autocomplete="off"><label class="sr" for="ask">Ask a question about an award</label><input id="ask" type="text" placeholder="Ask about any award" aria-describedby="ask-note"><button type="submit" id="ask-go" class="gold">Ask</button></form>
-      <div class="try"><button type="button">When is the Truman due?</button><button type="button">What is the Watson Fellowship?</button><button type="button">What is there for sophomores?</button></div>
+<a class="skip" href="#app">Skip to the main part</a>
+<header class="top"><div class="wrap bar"><p><span class="brand">Fellowship Finder</span> <span class="tagline">Unofficial student project. <span id="draft"></span></span></p><button type="button" id="open-shortlist" hidden>Saved <span id="count">0</span></button></div></header>
+<main id="main" class="wrap">
+  <p id="loading">Loading awards…</p>
+  <div id="app" tabindex="-1" hidden>
+    <div id="stage"></div>
+    <div id="ask-area">
+      <form id="ask-form" autocomplete="off"><label id="ask-label" for="ask"></label><div class="ask-row"><input id="ask" type="text" aria-describedby="ask-note"><button type="submit" id="ask-go" class="primary"></button></div></form>
+      <ul id="hits" aria-label="Matching awards"></ul>
       <p id="demo" hidden>Demo mode: practice replies from simple keyword matching, not a real AI.</p>
       <div id="answer" hidden><div id="answer-body" role="status"></div><button type="button" id="answer-close" class="plain">Close answer</button></div>
-      <p id="ask-note"></p>
+      <p id="ask-note" class="small"></p>
     </div>
-  </div>
-</header>
-<main id="main" class="wrap" tabindex="-1">
-  <p id="loading">Loading awards…</p>
-  <div id="app" hidden>
-    <section id="picker" aria-labelledby="picker-title" tabindex="-1"></section>
-    <section aria-labelledby="results-title">
-      <div class="results-head"><div><h2 id="results-title" tabindex="-1"></h2><p id="hint" class="small"></p></div><div class="find"><label class="sr" for="q">Search awards by name or keyword</label><input id="q" type="search" placeholder="Search by name or keyword"></div></div>
-      <div class="controls"><div id="tabs" role="group" aria-label="Which awards to show"><button type="button" id="tab-fit"></button><button type="button" id="tab-no"></button><button type="button" id="tab-all"></button></div><button type="button" id="reset" class="plain">Start over</button></div>
+    <section id="results" aria-labelledby="results-title" hidden>
+      <h1 id="results-title" tabindex="-1"></h1><p id="hint" class="note"></p>
       <div id="cards"></div>
-      <p id="none" hidden>No awards match. Try removing a choice or changing your search.</p>
+      <p id="todo"></p>
     </section>
-    <section class="todo" aria-labelledby="todo-title"><h2 id="todo-title">Found something? Do this next</h2><ol id="todo"></ol></section>
   </div>
   <noscript><p>This tool needs JavaScript. You can see every award on <a href="https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards">Hamilton's Award Opportunities page</a>.</p></noscript>
 </main>
 <footer class="wrap">
-  <p>An unofficial student project by HamApps, made at the request of the Director of Student Fellowships. Not an official Hamilton College website.</p>
-  <p>This tool can't tell you that you are definitely eligible. <span id="checked"></span> <button type="button" id="open-privacy" class="plain">Privacy: where your answers go</button></p>
+  <p>Made by HamApps at the request of the Director of Student Fellowships. Not an official Hamilton College website. It can't tell you that you are definitely eligible. <span id="checked"></span></p>
+  <p><button type="button" id="open-privacy" class="plain">Privacy: where your answers go</button></p>
 </footer>
-<button type="button" id="jump" class="primary"></button>
 <dialog id="panel" aria-labelledby="panel-title"><button type="button" id="panel-close">Close</button><div id="panel-body"></div></dialog>
 <div id="status" class="sr" role="status"></div>
 </body>
