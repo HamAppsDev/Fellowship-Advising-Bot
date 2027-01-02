@@ -66,13 +66,19 @@ test('typing part of a name finds the award without any AI', async () => {
   await page.fill('#ask', 'zzzz'); await page.keyboard.press('Enter'); assert.match(await page.locator('#answer-body').innerText(), /No award matches/); assert.equal(await page.locator('#ask-go').innerText(), 'Search'); assert.deepEqual(page.problems, []);
 });
 
-test('an award opens with: can I apply, when is it due, what do I do', async () => {
+test('an award opens with how to apply, then when it is due and who can apply', async () => {
   const page = await open(); assert.match(await openAward(page, 'udall'), /Answer the quick questions/); await tap(page, 'Close');
   await answer(page, 'Help people', 'Sophomore', 'Yes'); await page.locator('.card .open', { hasText: 'Udall' }).click(); const text = await page.locator('#panel').innerText();
   assert.match(text, /Can I apply\?[\s\S]*Open to sophomores and juniors\. You'll be a sophomore at the deadline[\s\S]*Open to U\.S\. citizens/); assert.match(text, /When is it due\?\s+Intent to apply due on campus: Wednesday, February 3, 2027 at noon Eastern/);
-  assert.match(text, /What do I do\?[\s\S]*Meet with the Director of Student Fellowships[\s\S]*Book a meeting with Melissa Welshans/); assert.match(text, /Campus nomination required/);
+  assert.match(text, /How to apply[\s\S]*Meet with Melissa Welshans\.[\s\S]*Send your intent to apply by Wednesday, February 3, 2027 at noon Eastern\.[\s\S]*full campus application by Wednesday, February 17, 2027[\s\S]*Book a meeting with Melissa Welshans[\s\S]*When is it due\?[\s\S]*Can I apply\?/); assert.match(text, /Campus nomination required/);
   assert.equal(await page.locator('#panel').getByRole('link', { name: /Hamilton students have won/ }).getAttribute('href'), 'https://www.hamilton.edu/academics/centers/fellowships/recipients/home');
   await page.keyboard.press('Escape'); assert.equal(await page.locator('#panel').isVisible(), false); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Udall Scholarship'); assert.deepEqual(page.problems, []);
+});
+
+test('a broken link leads to a person, and what comes after winning is not a requirement to apply', async () => {
+  const page = await open(); await answer(page, "I'm not sure yet", 'Junior', 'Yes'); const text = await openAward(page, 'microsoft');
+  assert.match(text, /How to apply\s+We don't have a working link[\s\S]*Ask Melissa Welshans where to apply[\s\S]*If you win\s+This comes after you're chosen\. You don't need it to apply\.\s+Complete a paid summer internship/); assert.doesNotMatch(text, /You'd also need|Before you apply/);
+  assert.match(await page.locator('#panel .button').getAttribute('href'), /starfish/); await tap(page, 'Close'); await openAward(page, 'gates cambridge'); assert.match(await page.locator('#panel .button').innerText(), /official site/); assert.match(await page.locator('#panel').innerText(), /Before you apply, you need\s+Gain admission to Cambridge/); assert.deepEqual(page.problems, []);
 });
 
 test('saved awards have deadlines and next steps, and can be printed or downloaded', async () => {

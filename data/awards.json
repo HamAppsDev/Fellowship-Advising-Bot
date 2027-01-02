@@ -215,7 +215,8 @@
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/boren-scholarship"
             }
           ],
-          "plan": true
+          "plan": true,
+          "after_award": true
         },
         {
           "kind": "requirement",
@@ -226,7 +227,8 @@
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/boren-scholarship"
             }
           ],
-          "plan": true
+          "plan": true,
+          "after_award": true
         },
         {
           "kind": "preference",
@@ -353,7 +355,8 @@
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/bristol-fellowship"
             }
           ],
-          "plan": true
+          "plan": true,
+          "after_award": true
         }
       ],
       "purpose_tags": [
@@ -1487,7 +1490,8 @@
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/thomas-j-watson-fellowships"
             }
           ],
-          "plan": true
+          "plan": true,
+          "after_award": true
         },
         {
           "kind": "requirement",
@@ -1498,7 +1502,8 @@
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/thomas-j-watson-fellowships"
             }
           ],
-          "plan": true
+          "plan": true,
+          "after_award": true
         }
       ],
       "purpose_tags": [
@@ -5415,7 +5420,8 @@
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
           ],
-          "plan": true
+          "plan": true,
+          "after_award": true
         }
       ],
       "purpose_tags": [
@@ -6028,7 +6034,8 @@
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/samuel-huntington-public-service-award"
             }
           ],
-          "plan": true
+          "plan": true,
+          "after_award": true
         }
       ],
       "purpose_tags": [
@@ -7005,7 +7012,8 @@
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/uncf-merck-undergraduate-science-research-scholarship"
             }
           ],
-          "plan": true
+          "plan": true,
+          "after_award": true
         },
         {
           "kind": "requirement",
@@ -7274,7 +7282,8 @@
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards"
             }
           ],
-          "plan": true
+          "plan": true,
+          "after_award": true
         }
       ],
       "purpose_tags": [

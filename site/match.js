@@ -159,7 +159,8 @@ export function evaluate(a, p, { now, concentrations }) {
     group: no.length ? 'unlikely' : checks.some(c => c.result === 'check') ? 'check' : 'fit',
     later: no.length > 0 && no.every(c => c.later),
     why: checks.filter(c => c.result === 'ok'), confirm: checks.filter(c => c.result === 'check'), blockers: no,
-    needs: must.filter(r => r.plan).map(r => r.text), prefers: a.other_requirements.filter(r => r.kind === 'preference').map(r => r.text),
+    // Things to have or plan before applying, kept apart from what a winner has to do afterwards.
+    needs: must.filter(r => r.plan && !r.after_award).map(r => r.text), after: must.filter(r => r.after_award).map(r => r.text), prefers: a.other_requirements.filter(r => r.kind === 'preference').map(r => r.text),
     silent: silent.length ? `Hamilton's page doesn't mention ${join(silent, 'or')}. Check the official site.` : null,
     interests: a.purpose_tags.filter(t => p.interests.includes(t)),
   };

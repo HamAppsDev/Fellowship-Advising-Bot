@@ -30,7 +30,38 @@ export function nextStep(a, time) {
   if (time.state === 'upcoming' && a.deadline_type === 'campus-preliminary-form') return `Read Hamilton's page and send the preliminary form by ${plainDate(a.deadline)}. The Director of Student Fellowships is happy to meet with applicants.`;
   if (time.state === 'upcoming') return `Read the official site and apply by ${plainDate(a.deadline)}. The Director of Student Fellowships is happy to meet with applicants.`;
   if (time.state === 'passed') return 'Check the official site for next year. The Director of Student Fellowships is happy to meet with applicants.';
-  return a.official_url ? 'Check the official site for the deadline. The Director of Student Fellowships is happy to meet with applicants.' : 'Ask the Director of Student Fellowships where to find this award and its deadline.';
+  return goodLink(a) ? 'Check the official site for the deadline. The Director of Student Fellowships is happy to meet with applicants.' : 'Ask the Director of Student Fellowships where to apply and when it is due.';
+}
+
+// --- How to apply ---
+// Steps for one award, built from its nomination rule, its dates and whether we have a link that works. Each step: [what to do, more detail, link].
+// A link is 'official', 'hamilton' or 'meet'. The first link is also the main button.
+const CALL = { official: 'Go to the official site', hamilton: "Open Hamilton's page", meet: 'Book a meeting with Melissa Welshans' };
+export const goodLink = a => Boolean(a.official_url && !a.link_problem);
+export function howToApply(a, time, now) {
+  const nom = a.nomination_required.value, site = goodLink(a) ? 'official' : a.hamilton_url ? 'hamilton' : null, steps = [], add = (...s) => steps.push(s);
+  const full = a.other_dates.filter(d => d.date && d.type === 'campus-application' && now <= deadlineMoment(d.date)).map(d => longDate(d.date))[0];
+  const via = a.other_requirements.find(r => /^Apply through /.test(r.text));
+  let warning = null;
+  if (nom === 'yes') {
+    if (time.state === 'late') add('Contact Melissa Welshans right away.', 'The first campus date has passed, but the full campus application is still open.', 'meet');
+    else if (time.state === 'upcoming') { add('Meet with Melissa Welshans.', 'You apply through Hamilton first, and her office gives you the campus forms.', 'meet'); add(`Send your intent to apply by ${longDate(a.deadline)}.`, 'This tells Hamilton you want to be considered.'); }
+    else { warning = time.state === 'passed' ? 'This round has closed. Here is how to get ready for the next one.' : null; add('Meet with Melissa Welshans.', 'You apply through Hamilton first. Ask when the next round starts.', 'meet'); add('Send the campus forms.', 'Her office gives them to you and sets the dates.'); }
+    if (full) add(`Send the full campus application by ${full}.`);
+    if (site) add('Read the full rules.', 'Hamilton has to nominate you before you can go further.', site); else add('Wait for the nomination.', 'Hamilton has to nominate you before you can go further.');
+  } else if (nom === 'unclear') {
+    add('Ask Melissa Welshans how to apply.', "Hamilton's page doesn't make clear whether the college has to nominate you first.", 'meet'); if (site) add('Read about the award.', '', site);
+  } else {
+    if (via) add(`${via.text}.`, 'Contact them first, because you apply through them.');
+    if (site === 'official') add(time.state === 'unknown' ? 'Go to the official site and find the deadline.' : 'Go to the official site.', via ? 'Check what the club will ask for.' : "Hamilton doesn't have to nominate you, so look there for how to apply.", site);
+    else if (site) add("Read Hamilton's page.", "Hamilton doesn't have to nominate you. This page is the best place to start.", site);
+    else { warning = "We don't have a working link for this award, so check that it is still offered."; add('Ask Melissa Welshans where to apply.', 'Ask whether it still runs and when it is due.', 'meet'); }
+    if (time.state === 'upcoming') add(a.deadline_type === 'campus-preliminary-form' ? `Send the preliminary form by ${longDate(a.deadline)}.` : `Apply by ${longDate(a.deadline)}.`);
+    if (time.state === 'passed') warning = 'This round has closed. Here is how to get ready for the next one.';
+    if (full) add(`Send the full application by ${full}.`);
+    if (site) add('Get advice before you send it.', 'Melissa Welshans, Director of Student Fellowships, meets with applicants.', 'meet');
+  }
+  const main = steps.find(s => s[2])[2]; return { warning, steps, main, label: CALL[main] };
 }
 
 // --- Calendar ---
@@ -76,7 +107,7 @@ export function shortlistItem(r, include, now) {
     name: a.name, nomination: NOMINATION[a.nomination_required.value],
     deadline: a.deadline ? `${DEADLINE_LABEL[a.deadline_type]}: ${longDate(a.deadline)}${r.time.state === 'upcoming' ? '' : r.time.state === 'late' ? ' (passed)' : ' (passed for this cycle)'}` : 'Deadline not listed. Check the official site.',
     more: [...fixedDates(a, now).map(d => d.text), ...looseDates(a).map(d => `${d.label}: Hamilton's page says "${d.text}" with no year`)],
-    confirm: [...r.blockers, ...r.confirm].map(c => shareable(c, include)).concat(r.silent || []), needs: r.needs,
+    confirm: [...r.blockers, ...r.confirm].map(c => shareable(c, include)).concat(r.silent || []), needs: r.needs, after: r.after,
     next: nextStep(a, r.time), links: [a.hamilton_url, a.official_url].filter(Boolean),
   };
 }
@@ -87,6 +118,7 @@ export function shortlistText(results, profile, include, meta, now) {
     L.push(`${i + 1}. ${x.name}`, `   ${x.nomination}`, `   ${x.deadline}`, ...x.more.map(m => `   ${m}`));
     if (x.confirm.length) L.push('   To confirm:', ...x.confirm.map(c => `   - ${c}`));
     if (x.needs.length) L.push('   You would also need:', ...x.needs.map(c => `   - ${c}`));
+    if (x.after.length) L.push('   If you win:', ...x.after.map(c => `   - ${c}`));
     L.push(`   Next step: ${x.next}`, ...x.links.map(u => `   ${u}`), '');
   });
   L.push(`Award data last checked on ${plainDate(meta.last_checked)}. Confirm details with the official site or the fellowships office.`, `Book a meeting: ${meta.compass_url}`, '', 'An unofficial student project by HamApps, made at the request of the Director of Student Fellowships. Not an official Hamilton College website.');

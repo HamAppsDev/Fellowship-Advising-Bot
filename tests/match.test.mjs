@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { siteData } from '../scripts/site-data.mjs';
 import { evaluate, matchAll, emptyProfile, classesAt, gradYearOptions, timing, deadlineMoment } from '../site/match.js';
-import { makeIcs, shortlistText, calendarEvents, longDate } from '../site/format.js';
+import { howToApply, makeIcs, shortlistText, calendarEvents, longDate } from '../site/format.js';
 
 const { awards, concentrations, meta } = siteData();
 const NOW = new Date('2026-12-25T17:00:00Z');
@@ -121,3 +121,12 @@ test('a second campus date that has gone by is marked as passed', () => {
 });
 
 test('public data leaves out internal review questions', () => assert.doesNotMatch(JSON.stringify(siteData()), /review_notes|melissa_edits/));
+
+test('every award has steps, a main button that goes somewhere, and no button to a link known to be wrong', () => {
+  for (const a of awards) for (const now of [NOW, at('2027-02-05T17:00:00Z'), at('2027-06-05T17:00:00Z')]) {
+    const how = howToApply(a, timing(a, now), now), url = { official: a.official_url, hamilton: a.hamilton_url, meet: meta.compass_url }; assert.ok(how.steps.length, a.id);
+    for (const [, , to] of how.steps) if (to) { assert.ok(url[to], `${a.id} ${to}`); assert.ok(to !== 'official' || !a.link_problem, a.id); }
+    if (a.nomination_required.value !== 'no') assert.equal(how.main, 'meet', a.id);
+  }
+  for (const a of awards) for (const r of a.other_requirements) if (r.after_award) assert.ok(r.plan, a.id);
+});

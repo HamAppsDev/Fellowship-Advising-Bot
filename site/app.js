@@ -3,7 +3,7 @@
 // Nothing here writes to cookies, storage or the address bar (the browser's Back button only knows a step number), and the only request is for data.json,
 // unless the AI help is switched on. ai.js then sends the question typed in the ask bar, and nothing else.
 import { matchAll, evaluate, emptyProfile, gradYearOptions, classesAt, timing, byDeadline, deadlineMoment, join, classText, citizenshipText, gpaText, fieldText, CLASS_LABEL, TAG_LABEL, GPA_LABEL } from './match.js';
-import { longDate, plainDate, datePieces, DEADLINE_LABEL, NOMINATION, looseDates, fixedDates, nextStep, isEarlyStep, calendarEvents, makeIcs, shortlistText, shortlistItem, profileLines } from './format.js';
+import { longDate, plainDate, datePieces, DEADLINE_LABEL, NOMINATION, looseDates, fixedDates, howToApply, goodLink, isEarlyStep, calendarEvents, makeIcs, shortlistText, shortlistItem, profileLines } from './format.js';
 import { HAS_AI, aiStatus, askAi, knownOnly, MAX_TEXT, TOPICS } from './ai.js';
 
 const LIST_PAGE = 'https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards';
@@ -78,7 +78,7 @@ function deadlineLines(a, time) {
     const what = `${DEADLINE_LABEL[a.deadline_type]}: ${longDate(a.deadline)}`;
     out.push(h('p', { class: 'when' }, time.state === 'upcoming' ? h('strong', {}, what) : [what, ' ', h('span', { class: 'tag past' }, time.state === 'late' ? 'First campus date passed' : 'Passed for this cycle: plan for next year')]));
     if (isEarlyStep(a.deadline_type) && time.state === 'upcoming') out.push(h('p', { class: 'small' }, 'This is an early step, not the final application deadline.'));
-  } else out.push(h('p', { class: 'when' }, 'Deadline: ', a.official_url ? ['check ', link(a.official_url, 'the official site', `for ${a.name}`)] : 'ask the fellowships office'));
+  } else out.push(h('p', { class: 'when' }, "Hamilton's page doesn't list a deadline. ", goodLink(a) ? ['Look on ', link(a.official_url, 'the official site', `for ${a.name}`), '.'] : 'Ask Melissa Welshans.'));
   for (const d of fixedDates(a, new Date())) out.push(h('p', { class: 'small' }, time.state === 'late' ? h('strong', {}, d.text) : d.text));
   for (const d of looseDates(a)) out.push(h('p', { class: 'small' }, `${d.label}: Hamilton's page says “${d.text}” with no year. Check the official site.`));
   return out;
@@ -97,19 +97,22 @@ function awardPanel(a) {
     fact('Citizenship', citizenshipText(a) && citizenshipText(a) + (a.citizenship.note ? ` ${a.citizenship.note}` : '')),
     fact('Minimum GPA', gpaText(a)), fact('Field of study', fieldText(a) && fieldText(a)[0].toUpperCase() + fieldText(a).slice(1) + (a.fields_of_study.note ? `. ${a.fields_of_study.note}` : '')));
   const must = a.other_requirements.filter(x => x.kind === 'requirement').map(x => x.private_check ? `${x.text} (check this privately)` : x.text), nom = a.nomination_required;
+  const how = howToApply(a, r.time, new Date()), url = { official: a.official_url, hamilton: a.hamilton_url, meet: data.meta.compass_url }, go = { official: 'Official site', hamilton: "Hamilton's page", meet: 'Book a meeting' };
+  const can = known ? [h('ul', { class: 'checks' }, r.blockers.map(c => line('no', '✕', 'Does not fit', c.text)), r.why.map(c => line('yes', '✓', 'Fits', c.text)), r.confirm.map(c => line('maybe', '?', 'To check', c.text))), r.silent ? h('p', { class: 'small' }, goodLink(a) ? r.silent : r.silent.replace('Check the official site', 'Ask Melissa Welshans')) : null]
+    : [facts, h('p', { class: 'small' }, 'Answer the quick questions on the main page to check this against your year and citizenship.')];
+  const checkFirst = known ? [] : a.other_requirements.filter(x => x.kind === 'requirement' && !x.plan).map(x => x.private_check ? `${x.text} (check this privately)` : x.text);
   openPanel(h('h2', { id: 'panel-title', tabindex: '-1' }, a.name), known ? badge(r) : null, h('p', {}, a.description),
-    h('div', { class: 'actions' }, saveButton(a), a.official_url ? link(a.official_url, 'Official site', `for ${a.name}`) : null, a.hamilton_url ? link(a.hamilton_url, 'Hamilton page', `for ${a.name}`) : link(LIST_PAGE, "Hamilton's awards list", `for ${a.name}`)),
-    a.link_problem ? h('p', { class: 'small' }, 'The official link may not open the right page.') : null,
-    h('h3', {}, 'Can I apply?'),
-    known ? [h('ul', { class: 'checks' }, r.blockers.map(c => line('no', '✕', 'Does not fit', c.text)), r.why.map(c => line('yes', '✓', 'Fits', c.text)), r.confirm.map(c => line('maybe', '?', 'To check', c.text)), r.needs.map(t => line('maybe', '+', 'You would also need', `You'd also need: ${t}`))), r.silent ? h('p', { class: 'small' }, r.silent) : null]
-      : [facts, bullets('Requirements', must), h('p', { class: 'small' }, 'Answer the quick questions on the main page to check this against your year and citizenship.')],
-    bullets('Helpful to have', prefers),
+    h('h3', {}, 'How to apply'), how.warning ? h('p', { class: 'warn' }, how.warning) : null,
+    h('ol', { class: 'how' }, how.steps.map(([what, more, to]) => h('li', {}, h('strong', {}, what), more ? ` ${more}` : '', to && to !== how.main ? [' ', link(url[to], go[to], `for ${a.name}`)] : null))),
+    h('div', { class: 'actions' }, h('a', { class: 'button', href: url[how.main], target: '_blank', rel: 'noopener noreferrer' }, how.label, h('span', { class: 'sr' }, ` for ${a.name} (opens in a new tab)`)), saveButton(a)),
     h('h3', {}, 'When is it due?'), deadlineLines(a, r.time),
-    h('h3', {}, 'What do I do?'), h('ol', { class: 'steps-list' }, h('li', {}, nextStep(a, r.time)),
-      h('li', {}, 'See ', link(RECIPIENTS_PAGE, 'which Hamilton students have won'), ' and what they did.'),
-      h('li', {}, link(data.meta.compass_url, 'Book a meeting with Melissa Welshans', 'in Compass'), ', Director of Student Fellowships.')),
-    h('p', { class: 'small' }, `${NOMINATION[nom.value]}. ${nom.value === 'yes' ? NOMINATION_MEANS : nom.value === 'unclear' ? nom.note || '' : ''}`),
-    h('details', {}, h('summary', {}, 'Full rules and sources'), known ? [facts, bullets('Requirements', must)] : null, h('h4', { class: 'minor' }, "Hamilton's wording"), sources(a), h('p', { class: 'small' }, `Our labels, not Hamilton's: ${join(a.purpose_tags.map(t => TAG_LABEL[t]))}.`)),
+    h('h3', {}, 'Can I apply?'), can, bullets('Before you apply, you need', [...checkFirst, ...r.needs]), bullets('Helpful to have', prefers),
+    r.after.length ? [h('h3', {}, 'If you win'), h('p', {}, "This comes after you're chosen. You don't need it to apply."), h('ul', {}, r.after.map(t => h('li', {}, t)))] : null,
+    h('h3', {}, 'More'), h('p', { class: 'small' }, `${NOMINATION[nom.value]}. ${nom.value === 'yes' ? NOMINATION_MEANS : nom.value === 'unclear' ? nom.note || '' : ''}`),
+    h('p', {}, link(RECIPIENTS_PAGE, 'See which Hamilton students have won'), ' and what they did.'),
+    h('details', {}, h('summary', {}, 'Full rules and sources'), known ? [facts, bullets('Requirements', must)] : null,
+      h('p', { class: 'links' }, a.hamilton_url ? link(a.hamilton_url, 'Hamilton page', `for ${a.name}`) : link(LIST_PAGE, "Hamilton's awards list", `for ${a.name}`), a.official_url ? h('span', {}, link(a.official_url, a.link_problem ? "Link on Hamilton's list" : 'Official site', `for ${a.name}`), a.link_problem ? ' (may not open the right page)' : '') : null),
+      h('h4', { class: 'minor' }, "Hamilton's wording"), sources(a), h('p', { class: 'small' }, `Our labels, not Hamilton's: ${join(a.purpose_tags.map(t => TAG_LABEL[t]))}.`)),
     h('p', { class: 'small' }, `Confirm details with the official site or the fellowships office. Data last checked on ${plainDate(data.meta.last_checked)}.`));
 }
 
@@ -239,7 +242,7 @@ function showAnswer(r, q) {
   if (r.kind === 'answer' && !awards.length) return [h('p', {}, topics.includes('nomination') ? NOMINATION_MEANS : ASK_TEXT.no_such_award())];
   return [r.kind === 'answer' ? null : h('p', {}, (ASK_TEXT[r.kind] || ASK_TEXT.not_in_data)()),
     ...awards.map(a => h('div', { class: 'answer' }, h('div', { class: 'head' }, h('h2', {}, a.name), saveButton(a)), topics.length ? h('dl', {}, topics.map(t => factRow(a, t))) : null,
-      h('p', {}, h('button', { type: 'button', class: 'plain', onclick: () => awardPanel(a) }, 'Can I apply, and what do I do?', h('span', { class: 'sr' }, ` ${a.name}`))))),
+      h('p', {}, h('button', { type: 'button', class: 'plain', onclick: () => awardPanel(a) }, 'How do I apply?', h('span', { class: 'sr' }, ` ${a.name}`))))),
     awards.length ? h('p', { class: 'small' }, "Facts come from Hamilton's award data. The AI only chose which to show.") : null];
 }
 // One box for both: typing part of a name lists matching awards right here, and a question goes to the AI.
@@ -294,7 +297,7 @@ function shortlistPanel() {
       const x = shortlistItem(r, include, now);
       return h('li', {}, h('div', { class: 'head' }, h('h3', {}, x.name), h('button', { type: 'button', class: 'noprint plain', onclick: () => { shortlist.delete(r.award.id); shortlistChanged(); shortlistPanel(); say(`${x.name} removed.`); } }, 'Remove', h('span', { class: 'sr' }, ` ${x.name}`))),
         h('p', {}, h('strong', {}, x.deadline)), x.more.map(m => h('p', { class: 'small' }, m)), h('p', {}, x.nomination), h('p', {}, h('strong', {}, 'Next step: '), x.next),
-        bullets('To confirm', x.confirm), bullets("You'd also need", x.needs),
+        bullets('To confirm', x.confirm), bullets("You'd also need", x.needs), bullets('If you win', x.after),
         h('p', { class: 'links' }, x.links.map((u, i) => link(u, u, `, ${i || !r.award.hamilton_url ? 'official site' : 'Hamilton page'} for ${x.name}`))));
     })), h('p', { class: 'small' }, `Award data last checked on ${plainDate(data.meta.last_checked)}. Confirm details with the official site or the fellowships office.`));
   };

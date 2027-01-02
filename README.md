@@ -45,7 +45,7 @@ It opens with one question and nothing else to figure out. A student:
 
 1. Taps what they want to do, their year and their citizenship. Any question can be skipped.
 2. Sees every award, soonest deadline first, with the ones that probably don't fit at the end. Their answers appear as one sentence, and each part can be changed in place.
-3. Opens an award to see "Can I apply?", "When is it due?" and "What do I do?" in a side panel.
+3. Opens an award to see "How to apply" first, with steps for that award, then "When is it due?" and "Can I apply?".
 4. Saves awards, then prints them or adds the dates to a calendar.
 
 One box handles search and questions. Typing part of an award's name finds it in the browser, for free. Only a question goes to the AI.
@@ -147,6 +147,7 @@ If anything in the file is invalid, the import lists the problems and saves noth
 - **`deadline`** holds only dates printed with a year. Timing such as "Mid-February" is in `other_dates`.
 - **`campus-intent-to-apply`** is an early campus step, not the final application deadline.
 - **`sources`** holds the exact wording behind a value and the page it came from.
+- **`after_award`** marks what a winner has to do afterwards, such as an internship, so it isn't shown as something needed to apply. These are our reading of Hamilton's wording.
 - **`private_check`** marks topics the tool must never ask about, such as Pell Grants or ancestry.
 - **`plan`** marks a requirement about what a student intends to do. A requirement without it is a fact we don't ask about, so the award goes to "Worth checking".
 - **`purpose_tags`** are our own labels, not Hamilton's.
