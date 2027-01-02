@@ -67,6 +67,7 @@ footer.wrap { font-size: .88rem; color: var(--soft); padding-block: 1.4rem 2rem;
 .draft { border-left: 4px solid var(--gold); padding-left: .7rem; }
 
 @media (max-width: 44rem) {
+  #app { padding-top: 1rem; } #app:has(#results:not([hidden])) #examples button:nth-child(n+2) { display: none; } #ask-area { margin-top: .8rem; } #results { margin-top: 1rem; } .sentence { line-height: 1.8; } #ask-note { font-size: .82rem; }
   .wrap { padding-inline: 1rem; } .reply { padding: .8rem; } .reply > .spark { width: 1.3rem; height: 1.3rem; } .tile.quiet { grid-column: 1 / -1; } .tiles { grid-template-columns: 1fr 1fr; gap: .5rem; } .tile { min-height: 3.5rem; font-size: 1.02rem; padding: .4rem .8rem; } .card { padding: .7rem .85rem; } .cards { gap: .6rem; } #panel { padding-inline: 1rem; }
 }
 @media (prefers-reduced-motion: no-preference) { .thinking span { animation: flow 1.6s linear infinite; } @keyframes flow { to { background-position: -200% 0; } } #panel[open] { animation: slide .18s ease-out; } @keyframes slide { from { transform: translateX(2rem); opacity: 0; } } }

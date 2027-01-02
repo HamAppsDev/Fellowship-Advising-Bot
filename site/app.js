@@ -170,7 +170,7 @@ function drawResults(announce) {
   const rows = all.filter(r => !known || r.group !== 'unlikely').sort((x, y) => rank(x) - rank(y) || byDeadline(x, y)), no = known ? all.filter(r => r.group === 'unlikely').sort((x, y) => y.later - x.later || byDeadline(x, y)) : [];
   const title = `${rows.length || 'No'} award${rows.length === 1 ? '' : 's'}${known ? ' might fit you' : ''}`, ul = h('ul', { class: 'cards' }, rows.map(card));
   $('#results-title').textContent = title;
-  $('#hint').textContent = !rows.length ? 'Try changing a word in the sentence above.' : isOpen(rows[0]) ? 'Start here. The soonest deadlines are first.' : 'None has an upcoming deadline listed. Open one to see what to check.';
+  $('#hint').textContent = !rows.length ? 'Try changing a word in the sentence above.' : isOpen(rows[0]) ? 'Soonest deadlines first.' : 'None has an upcoming deadline listed. Open one to see what to check.';
   $('#cards').replaceChildren(rows.length ? ul : '', no.length ? h('div', { class: 'nofit' }, h('h2', {}, `${plural(no.length, 'award')} probably ${no.length === 1 ? "doesn't" : "don't"} fit`), h('ul', { class: 'cards' }, no.map(card))) : '');
   if (goal) paintGoal(); // changing the sentence updates the recommendation too
   if (announce) say(title);
@@ -334,7 +334,7 @@ try {
   const done = data.awards.filter(a => a.verified).length;
   if (done < data.awards.length) $('#draft').textContent = done ? `Draft: ${done} of ${data.awards.length} awards checked by the fellowships office so far.` : 'Draft: not yet checked by the fellowships office.';
   $('#checked').textContent = `Data last checked on ${plainDate(data.meta.last_checked)}.`;
-  $('#todo').replaceChildren(h('strong', {}, 'Found one?'), ' Save it, then ', link(data.meta.compass_url, 'book a meeting with Melissa Welshans', 'in Compass'), ', Director of Student Fellowships.');
+  $('#todo').replaceChildren(h('strong', {}, 'Found one?'), ' Save it, then ', link(data.meta.compass_url, 'meet Melissa Welshans', 'in Compass'), '.');
   $('#open-shortlist').addEventListener('click', shortlistPanel); $('#open-privacy').addEventListener('click', () => openPanel(privacyView()));
   history.replaceState(null, ''); setUpAsk(); paintAsk(); show(0, false); $('#app').hidden = false; $('#loading').remove();
   if (HAS_AI) aiStatus().then(s => { ai = s; paintAsk(); }); // the page never waits for this
