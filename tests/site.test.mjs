@@ -55,7 +55,7 @@ test('filters narrow the list, can be removed one at a time, and agree with the 
   assert.match(await count(page), /^\d+ fellowships might fit you/); const few = Number((await count(page)).match(/^\d+/)[0]); assert.ok(few > 0 && few < 25); assert.equal(await page.locator('#cards > .rows .row, .past-list .row').count(), few);
   assert.match(await row(page, 'International Summer').innerText(), /Looks like you can apply/); assert.match(await page.locator('.nofit').innerText(), /probably don't fit[\s\S]*Goldwater/); assert.match(await row(page, 'Goldwater').innerText(), /Closed, and you'd be past it next year/); assert.match(await row(page, 'Spencer').innerText(), /For graduate students/);
   await page.locator('.chip').first().click(); assert.equal(await page.locator('#ask-year').inputValue(), ''); await pick(page, 'cit:other'); await page.locator('.chip', { hasText: 'U.S. citizen' }).click(); assert.match(await page.locator('.nofit').innerText(), /Not open to your citizenship/);
-  await tap(page, 'Clear filters'); await page.selectOption('#process', 'yes'); assert.ok((await page.locator('.row').allTextContents()).every(t => /Through Hamilton first/.test(t))); await tap(page, 'Clear filters'); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#clear').isVisible(), false);
+  await tap(page, 'Clear filters'); await page.selectOption('#process', 'yes'); assert.ok((await page.locator('.row').allTextContents()).every(t => /Nomination required/.test(t))); await tap(page, 'Clear filters'); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#clear').isVisible(), false);
   assert.deepEqual(await page.locator('#elig optgroup').evaluateAll(l => l.map(g => g.label)), ['Class year', 'Citizenship', 'GPA']); assert.deepEqual(page.problems, []);
 });
 
@@ -110,8 +110,8 @@ test('saved awards have deadlines and next steps, and can be printed or download
   for (const [q, name] of [['ISRF', 'International Summer Research Fellowship (ISRF)'], ['beinecke', 'Beinecke Memorial Scholarship'], ['udall', 'Udall Scholarship']]) await save(page, q, name);
   await page.locator('#open-shortlist').click(); assert.match(await page.locator('#count').innerText(), /3/);
   const get = async name => { const [d] = await Promise.all([page.waitForEvent('download'), page.locator('#panel').getByRole('button', { name }).click()]); return fs.readFileSync(await d.path(), 'utf8'); };
-  const text = await get(/text/); assert.match(text, /No campus nomination\r\n   Preliminary form due on campus: Wednesday, February 10, 2027 at noon Eastern\r\n   Full campus application: Monday, February 22, 2027 at noon Eastern/);
-  assert.match(text, /Campus nomination required\r\n   Intent to apply due on campus: Wednesday, February 17, 2027/); assert.doesNotMatch(text, /Citizenship: citizen of another/); assert.match(await get(/calendar/), /DTSTART:20270203T170000Z/);
+  const text = await get(/text/); assert.match(text, /No nomination needed\r\n   Preliminary form due on campus: Wednesday, February 10, 2027 at noon Eastern\r\n   Full campus application: Monday, February 22, 2027 at noon Eastern/);
+  assert.match(text, /Nomination required\r\n   Intent to apply due on campus: Wednesday, February 17, 2027/); assert.doesNotMatch(text, /Citizenship: citizen of another/); assert.match(await get(/calendar/), /DTSTART:20270203T170000Z/);
   assert.doesNotMatch(await page.locator('.who').innerText(), /Citizenship/); await page.getByLabel('Include my citizenship').check(); assert.match(await page.locator('.who').innerText(), /Citizenship/);
   await tap(page, 'Remove Udall Scholarship'); assert.equal(await page.locator('.picks > li').count(), 2); assert.equal(await page.locator('#count').textContent(), '2');
   await page.emulateMedia({ media: 'print' }); assert.equal(await page.locator('#app').isVisible(), false); assert.equal(await page.locator('.picks').isVisible(), true); assert.deepEqual(page.problems, []);

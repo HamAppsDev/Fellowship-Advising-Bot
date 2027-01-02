@@ -34,6 +34,8 @@ test('checker catches wrong deadlines, invented quotes, bad values and missing a
     'links back': d => { get(d, 'roothbert').official_url = data.meta.source_page; },
     'no source': d => { get(d, 'udall').citizenship.sources = []; },
     'not in the data': d => { d.awards.splice(3, 1); },
+    'must be yes or no': d => { get(d, 'jet').nomination_required.value = 'unclear'; },
+    'nomination_required differs': d => { get(d, 'microsoft').nomination_required.value = 'yes'; },
     'disagree': d => { get(d, 'microsoft').deadline_type = 'external'; },
     'only dates may come': d => { get(d, 'udall').citizenship.sources = [{ ...get(d, 'jet').deadline_source }]; },
     'needs text, url and checked': d => { delete get(d, 'jet').deadline_source.checked; },
@@ -59,7 +61,7 @@ test('spreadsheet corrections come through, are credited to Melissa, and touch n
     set('elie-wiesel-prize', 'Class years', 'junior, senior');
     set('marshall', 'Minimum GPA (number, none, or unknown)', 3.5);
     ws.addRow(['', 'Example New Award']);
-    const n = ws.rowCount; ws.getRow(n).getCell(18).value = 'research'; ws.getRow(n).getCell(19).value = 'Example.';
+    const n = ws.rowCount; ws.getRow(n).getCell(ws.getRow(1).values.indexOf('Campus nomination needed?')).value = 'no'; ws.getRow(n).getCell(18).value = 'research'; ws.getRow(n).getCell(19).value = 'Example.';
   });
   assert.deepEqual(r.errors, []);
   assert.equal(get(r.data, 'goldwater').citizenship.us_citizen, 'yes');
@@ -81,4 +83,9 @@ test('spreadsheet mistakes are reported instead of saved', async () => {
     set('udall', 'U.S. citizens can apply?', 'maybe'); set('epik', 'Other requirements (one per line)', 'Native speaker');
   });
   assert.equal(r.errors.length, 4, r.errors.join('\n'));
+});
+
+test('an award needs nomination or it does not, and its own page wins over the list', () => {
+  for (const a of data.awards) assert.match(a.nomination_required.value, /^(yes|no)$/, a.id);
+  for (const id of ['daad-german-study', 'uncf-merck']) assert.equal(get(data, id).nomination_required.value, 'yes');
 });

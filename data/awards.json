@@ -4159,9 +4159,8 @@
       "official_url": "http://www.daad.org/",
       "hamilton_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/daad-german-study",
       "nomination_required": {
-        "value": "unclear",
+        "value": "yes",
         "status": "conflict",
-        "note": "Listed under \"No Campus Nomination Required\", but the award page says nomination is required. Ask the fellowships office.",
         "sources": [
           {
             "text": "No Campus Nomination Required",
@@ -4280,7 +4279,7 @@
         {
           "type": "contradiction",
           "priority": "high",
-          "text": "The list puts this under \"No Campus Nomination Required\" but the award page says \"Nomination by Hamilton College required\". Which is right?"
+          "text": "The list puts this under \"No Campus Nomination Required\" but the award page says \"Nomination by Hamilton College required\". We followed the award page and show it as needing nomination. Is that right?"
         },
         {
           "type": "contradiction",
@@ -7346,9 +7345,8 @@
       "official_url": "https://uncf.org/scholarships",
       "hamilton_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/uncf-merck-undergraduate-science-research-scholarship",
       "nomination_required": {
-        "value": "unclear",
+        "value": "yes",
         "status": "conflict",
-        "note": "Listed under \"No Campus Nomination Required\", but the award page says nomination is required. Ask the fellowships office.",
         "sources": [
           {
             "text": "No Campus Nomination Required",
@@ -7481,7 +7479,7 @@
         {
           "type": "contradiction",
           "priority": "high",
-          "text": "The list puts this under \"No Campus Nomination Required\" but the award page says nomination is required. Which is right?"
+          "text": "The list puts this under \"No Campus Nomination Required\" but the award page says nomination is required. We followed the award page and show it as needing nomination. Is that right?"
         },
         {
           "type": "outdated",

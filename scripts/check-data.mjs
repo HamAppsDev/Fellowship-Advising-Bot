@@ -15,7 +15,7 @@ export function checkData(data, { rows = listRows() } = {}) {
     const vocab = (v, ok, f) => { if (v !== 'unknown') for (const x of [].concat(v)) if (!ok.includes(x)) err(`${f}: "${x}" is not allowed`); };
     vocab(a.class_years.value, CLASS_YEARS, 'class_years'); vocab(a.fields_of_study.value, FIELDS, 'fields_of_study'); vocab(a.purpose_tags, TAGS, 'purpose_tags');
     for (const k of ['us_citizen', 'us_permanent_resident', 'other_citizen']) if (!CITIZEN.includes(a.citizenship[k])) err(`citizenship.${k}: "${a.citizenship[k]}"`);
-    if (!['yes', 'no', 'unclear'].includes(a.nomination_required.value)) err('nomination_required');
+    if (!['yes', 'no'].includes(a.nomination_required.value)) err('nomination_required must be yes or no');
     if (!DEADLINE_TYPES.includes(a.deadline_type)) err('deadline_type');
     if (a.deadline && !/^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/.test(a.deadline)) err('deadline format');
     if (!!a.deadline !== (a.deadline_type !== 'unknown')) err('deadline and deadline_type disagree');
@@ -45,7 +45,9 @@ export function checkData(data, { rows = listRows() } = {}) {
     byName.delete(a.name);
     const same = (f, got, want) => { if (!edited(f) && got !== want) err(`${f} differs from list page: "${got}" / "${want}"`); };
     same('description', a.description, r.description);
-    if (!edited('nomination_required') && a.nomination_required.value !== 'unclear') same('nomination_required', a.nomination_required.value, r.nomination);
+    // An award's own page wins over the list when it says Hamilton must nominate.
+    const pageSaysYes = a.nomination_required.value === 'yes' && a.nomination_required.sources.some(s => s.url === a.hamilton_url && /^Nomination by Hamilton College (is )?required/.test(s.text));
+    if (!pageSaysYes) same('nomination_required', a.nomination_required.value, r.nomination);
     if (r.deadline_text || (!edited('deadline') && a.deadline_source?.from !== 'official-site')) same('deadline', a.deadline, r.deadline_text ? parseListDate(r.deadline_text) : null);
     if (!edited('class_years') && !a.class_years.sources.some(s => s.text === r.class_text)) err('class year text differs from list page');
   }

@@ -32,7 +32,7 @@ const COLS = [
   { h: 'Award', w: 28, f: 'name', get: a => a.name, set: (a, v) => { if (!v) throw new Error('cannot be blank'); a.name = v; } },
   { h: 'Checked and correct?', w: 12, pick: ['yes', 'no'], get: a => a.verified_by_melissa ? 'yes' : 'no', set: (a, v) => { a.verified_by_melissa = oneOf(v, ['yes', 'no']) === 'yes'; if (a.verified_by_melissa) a.last_checked = today(); } },
   { h: 'Our questions for you', w: 50, lock: 1, get: a => a.review_notes.map(q => `- ${q.text}`).join('\n') },
-  { h: 'Campus nomination needed?', w: 13, f: 'nomination_required', pick: ['yes', 'no', 'unclear'], get: a => a.nomination_required.value, set: (a, v) => { a.nomination_required = fixed(a.nomination_required, oneOf(v, ['yes', 'no', 'unclear'])); } },
+  { h: 'Campus nomination needed?', w: 13, f: 'nomination_required', pick: ['yes', 'no'], get: a => a.nomination_required.value, set: (a, v) => { a.nomination_required = fixed(a.nomination_required, oneOf(v, ['yes', 'no'])); } },
   { h: 'Deadline date', w: 13, f: 'deadline', get: a => deadlineParts(a)[0] || '', set: (a, v) => setDeadline(a, v, deadlineParts(a)[1]) },
   { h: 'Deadline time (Eastern, 24-hour)', w: 13, f: 'deadline', get: a => deadlineParts(a)[1] || '', set: (a, v) => { if (!a.deadline) { if (v) throw new Error('add a deadline date too'); return; } setDeadline(a, deadlineParts(a)[0], v); } },
   { h: 'What kind of deadline?', w: 22, f: 'deadline_type', pick: DEADLINE_TYPES, get: a => a.deadline_type, set: (a, v) => { a.deadline_type = oneOf(v, DEADLINE_TYPES); } },
@@ -115,7 +115,7 @@ export async function importSheet(data, file) {
       const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       if (!slug || out.awards.some(x => x.id === slug)) return errors.push(`Row ${n}: a new award needs a name that is not already used`);
       const u = () => ({ value: 'unknown', status: 'unknown', sources: [] });
-      a = { id: slug, name: '', description: '', official_url: null, hamilton_url: null, nomination_required: { value: 'unclear', status: 'stated', sources: src() }, deadline: null, deadline_type: 'unknown', deadline_source: null, other_dates: [], class_years: u(), citizenship: { us_citizen: 'unknown', us_permanent_resident: 'unknown', other_citizen: 'unknown', status: 'unknown', sources: [] }, gpa: { minimum: 'unknown', minimum_text: 'unknown', status: 'unknown', sources: [] }, fields_of_study: { ...u(), applies_to: 'unknown' }, other_requirements: [], purpose_tags: [], review_notes: [], source_url: null, last_checked: today(), verified_by_melissa: false, added_by_melissa: true };
+      a = { id: slug, name: '', description: '', official_url: null, hamilton_url: null, nomination_required: { value: null, status: 'stated', sources: src() }, deadline: null, deadline_type: 'unknown', deadline_source: null, other_dates: [], class_years: u(), citizenship: { us_citizen: 'unknown', us_permanent_resident: 'unknown', other_citizen: 'unknown', status: 'unknown', sources: [] }, gpa: { minimum: 'unknown', minimum_text: 'unknown', status: 'unknown', sources: [] }, fields_of_study: { ...u(), applies_to: 'unknown' }, other_requirements: [], purpose_tags: [], review_notes: [], source_url: null, last_checked: today(), verified_by_melissa: false, added_by_melissa: true };
       out.awards.push(a); changes.push(`${name}: new award`);
     }
     seen.add(a.id);

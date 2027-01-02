@@ -15,7 +15,7 @@ export const DEADLINE_LABEL = { 'campus-intent-to-apply': 'Intent to apply due o
 // Early campus steps that come before the full application.
 export const isEarlyStep = type => type.startsWith('campus-') && type !== 'campus-application';
 export const DATE_LABEL = { 'campus-application': 'Full campus application', national: 'National deadline', external: 'Award deadline', unspecified: 'Deadline (type not stated)' };
-export const NOMINATION = { yes: 'Campus nomination required', no: 'No campus nomination', unclear: 'Nomination unclear' };
+export const NOMINATION = { yes: 'Nomination required', no: 'No nomination needed' };
 
 // Timing printed without a year is shown as a quote, never as a date. Very old pages are left out.
 // Dates read on an award's own site are worded as such, never as Hamilton's.
@@ -32,7 +32,6 @@ export function nextStep(a, time) {
   if (time.state === 'late') return `The ${a.deadline_type === 'campus-preliminary-form' ? 'preliminary form' : 'intent-to-apply'} date has passed, but the full campus application is still open. Contact the Director of Student Fellowships right away.`;
   if (nom === 'yes' && time.state === 'upcoming') return `Meet with the Director of Student Fellowships as early as you can, before ${plainDate(a.deadline)}. The office gives you the campus forms to fill in.`;
   if (nom === 'yes') return 'Ask the Director of Student Fellowships when to start for next year.';
-  if (nom === 'unclear') return 'Ask the Director of Student Fellowships whether Hamilton needs to nominate you, and check the deadline.';
   if (time.state === 'upcoming' && a.deadline_type === 'campus-preliminary-form') return `Read Hamilton's page and send the preliminary form by ${plainDate(a.deadline)}. The Director of Student Fellowships is happy to meet with applicants.`;
   if (time.state === 'upcoming') return `Read the official site and apply by ${plainDate(a.deadline)}. The Director of Student Fellowships is happy to meet with applicants.`;
   if (time.state === 'passed') return 'Check the official site for next year. The Director of Student Fellowships is happy to meet with applicants.';
@@ -51,12 +50,10 @@ export function howToApply(a, time, now) {
   let warning = null;
   if (nom === 'yes') {
     if (time.state === 'late') add('Contact Melissa Welshans right away.', 'The first campus date has passed, but the full campus application is still open.', 'meet');
-    else if (time.state === 'upcoming') { add('Meet with Melissa Welshans.', 'You apply through Hamilton first, and her office gives you the campus forms.', 'meet'); add(`Send your intent to apply by ${longDate(a.deadline)}.`, 'This tells Hamilton you want to be considered.'); }
-    else { warning = time.state === 'passed' ? 'This round has closed. Here is how to get ready for the next one.' : null; add('Meet with Melissa Welshans.', 'You apply through Hamilton first. Ask when the next round starts.', 'meet'); add('Send the campus forms.', 'Her office gives them to you and sets the dates.'); }
+    else if (time.state === 'upcoming') { add('Meet with Melissa Welshans.', 'Hamilton has to nominate you, and her office gives you the campus forms.', 'meet'); add(`Send your intent to apply by ${longDate(a.deadline)}.`, 'This tells Hamilton you want to be considered.'); }
+    else { warning = time.state === 'passed' ? 'This round has closed. Here is how to get ready for the next one.' : null; add('Meet with Melissa Welshans.', 'Hamilton has to nominate you. Ask when the next round starts.', 'meet'); add('Send the campus forms.', 'Her office gives them to you and sets the dates.'); }
     if (full) add(`Send the full campus application by ${full}.`);
     if (site) add('Read the full rules.', 'Hamilton has to nominate you before you can go further.', site); else add('Wait for the nomination.', 'Hamilton has to nominate you before you can go further.');
-  } else if (nom === 'unclear') {
-    add('Ask Melissa Welshans how to apply.', `She is the Director of Student Fellowships. ${a.nomination_required.status === 'conflict' ? "Hamilton's awards list says you don't need a campus nomination, but the award page says you do." : "Hamilton's page doesn't make clear whether the college has to nominate you first."}`, 'meet'); if (site) add('Read about the award.', '', site);
   } else {
     if (via) add(`${via.text}.`, 'Contact them first, because you apply through them.');
     if (site === 'official') add(time.state === 'unknown' ? 'Go to the official site and find the deadline.' : 'Go to the official site.', via ? 'Check what the club will ask for.' : "Hamilton doesn't have to nominate you, so look there for how to apply.", site);

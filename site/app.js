@@ -40,7 +40,7 @@ function dueText(a, time) {
   const at = time.next || time.at, days = Math.ceil((at - new Date()) / 864e5), s = time.next ? fixedDates(a, new Date()).find(x => +deadlineMoment(x.date) === +at).date : a.deadline, d = datePieces(s);
   return [days <= 21 ? 'soon' : 'ahead', `Due ${d.month} ${d.day}`, days <= 1 ? 'less than a day left' : `${days} days left`];
 }
-const TO_CHECK = { class: 'class year', citizenship: 'citizenship', gpa: 'GPA', field: 'field of study', nomination: 'nomination', private: 'one requirement', other: 'one requirement' };
+const TO_CHECK = { class: 'class year', citizenship: 'citizenship', gpa: 'GPA', field: 'field of study', private: 'one requirement', other: 'one requirement' };
 // Never "you are eligible": Hamilton's pages leave too much out to promise that.
 function verdict(r) {
   if (r.group === 'fit') return ['yes', '✓', r.time.state === 'passed' ? 'Could fit you next cycle' : 'Looks like you can apply'];
@@ -116,7 +116,6 @@ function rule(r, topic, label, text, note, asked) {
   if (note && !more.includes(note)) more = `${more} ${note}`.trim();
   return h('div', { class: m ? m[0] : null }, h('dt', {}, label), h('dd', { class: text ? null : 'unknown' }, m ? h('span', { class: 'icon' }, h('span', { 'aria-hidden': 'true' }, m[1]), h('span', { class: 'sr' }, `${m[2]}: `)) : null, text ? cap(text) : 'Not listed'), more ? h('dd', { class: 'small' }, more) : null);
 }
-const PROCESS = { yes: 'Through Hamilton first', no: 'Apply directly', unclear: 'Ask the fellowships office' };
 const exact = s => longDate(s).replace(/^\w+, /, '');
 function dueLine(r) {
   const a = r.award, now = new Date(), [kind, , left] = dueText(a, r.time), dated = fixedDates(a, now), loose = looseDates(a)[0];
@@ -131,7 +130,7 @@ function row(r) {
   const a = r.award, years = a.class_years.value === 'unknown' ? ['Class year not listed'] : [].concat(a.class_years.value).map(c => cap(CLASS_LABEL[c]));
   const cell = (label, lines, extra) => h('div', { class: 'cell' }, h('span', { class: 'label' }, label), lines.map(t => h('span', { class: 'line' }, t)), extra);
   return h('li', { class: 'row' }, h('div', {}, h('div', { class: 'head' }, h('h3', {}, openButton(a)), saveButton(a)), h('p', {}, a.description), dueLine(r)),
-    cell('Eligibility', [...years, citizenshipShort(a) || 'Citizenship not listed'], answered() ? badge(r) : null), cell('Purpose', a.purpose_tags.map(t => TAG_LABEL[t])), cell('Application Process', [PROCESS[a.nomination_required.value]]));
+    cell('Eligibility', [...years, citizenshipShort(a) || 'Citizenship not listed'], answered() ? badge(r) : null), cell('Purpose', a.purpose_tags.map(t => TAG_LABEL[t])), cell('Application Process', [NOMINATION[a.nomination_required.value]]));
 }
 // The deadline section of an award page: the date to remember in large type, then what it is and any other dates.
 function deadlineSection(a, time, now) {
@@ -159,7 +158,7 @@ function awardPage(a) {
     ['Who can apply', answered() ? badge(r) : null, h('dl', { class: 'facts' }, rule(r, 'class', 'Class year', classText(a), a.class_years.note, profile.gradYear), rule(r, 'citizenship', 'Citizenship', citizenshipShort(a), a.citizenship.note, profile.citizenship.length),
       rule(r, 'field', 'Field of study', fieldText(a), a.fields_of_study.note, false), fact('Requirements', must), fact('Helpful to have', r.prefers), rule(r, 'gpa', 'Minimum GPA', gpaText(a), null, profile.gpa))],
     ['Deadline', deadlineSection(a, r.time, now), events.length ? h('button', { type: 'button', onclick: () => download(`${a.id}.ics`, 'text/calendar;charset=utf-8', makeIcs([a], new Date())) }, 'Add to calendar') : null],
-    ['How to apply', how.warning ? h('p', { class: 'warn' }, how.warning) : null, nom.note && nom.value !== 'unclear' ? h('p', {}, nom.note) : null, h('ol', { class: 'how' }, how.steps.map(step)),
+    ['How to apply', how.warning ? h('p', { class: 'warn' }, how.warning) : null, nom.note ? h('p', {}, nom.note) : null, h('ol', { class: 'how' }, how.steps.map(step)),
       r.after.length ? [h('h3', {}, 'If you win'), h('p', {}, "This comes after you're chosen. You don't need it to apply."), ul(r.after)] : null],
     ['Links', h('ul', {}, h('li', {}, a.hamilton_url ? link(a.hamilton_url, LINK.hamilton) : link(LIST_PAGE, "Hamilton's awards list")),
       a.official_url ? h('li', {}, link(a.official_url, a.link_problem ? "Link on Hamilton's list" : LINK.official, `for ${a.name}`), a.link_problem ? ' (may not open the right page)' : '') : null, h('li', {}, link(RECIPIENTS_PAGE, 'Hamilton students who have won'))),
@@ -219,7 +218,7 @@ function drawFilters() {
     group('GPA', Object.entries(GPA_LABEL).filter(([k]) => k !== profile.gpa).map(([k, t]) => [`gpa:${k}`, t]))].filter(Boolean));
   $('#elig').onchange = e => { const [kind, v] = e.target.value.split(/:(.*)/); ({ year: () => YEAR.set(v), cit: () => { profile.citizenship = Object.keys(CITIZEN).filter(k => k === v || profile.citizenship.includes(k)); }, gpa: () => { profile.gpa = v; } })[kind]?.(); changed(); };
   const fill = (id, list, value, set, any = '- Any -') => { const s = $(id); s.replaceChildren(...[['', any], ...list].map(([v, t]) => h('option', { value: v, selected: v === value }, t))); s.onchange = e => { set(e.target.value); changed(); }; };
-  fill('#goal', PURPOSE.options, PURPOSE.get(), PURPOSE.set); fill('#ask-year', YEAR.options, year, YEAR.set, 'Any year'); fill('#process', Object.entries(PROCESS), process, v => { process = v; });
+  fill('#goal', PURPOSE.options, PURPOSE.get(), PURPOSE.set); fill('#ask-year', YEAR.options, year, YEAR.set, 'Any year'); fill('#process', Object.entries(NOMINATION), process, v => { process = v; });
   $('#clear').hidden = !(answered() || profile.interests.length || process);
   $('#clear').onclick = () => { profile = emptyProfile(); process = ''; include.gpa = include.citizenship = false; changed(); $('#elig').focus(); };
 }

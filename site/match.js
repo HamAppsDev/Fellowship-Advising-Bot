@@ -149,7 +149,6 @@ export function evaluate(a, p, { now, concentrations }) {
   const time = timing(a, now);
   const checks = [checkClass(a, p.gradYear, now, time), checkCitizenship(a, p.citizenship), checkGpa(a, p.gpa), checkField(a, p.concentrations, concentrations)].filter(Boolean);
   const plain = (topic, text) => ({ topic, result: 'check', text, neutral: text });
-  if (a.nomination_required.value === 'unclear') checks.push(plain('nomination', a.nomination_required.note || 'Ask whether campus nomination is needed.'));
   const must = a.other_requirements.filter(r => r.kind === 'requirement');
   for (const r of must) if (r.private_check) checks.push(plain('private', `Check privately: ${r.text}.`)); else if (!r.plan) checks.push(plain('other', `${r.text}.`));
   const silent = [a.gpa.status === 'unknown' && 'a minimum GPA', a.fields_of_study.value === 'unknown' && 'a required field'].filter(Boolean);
