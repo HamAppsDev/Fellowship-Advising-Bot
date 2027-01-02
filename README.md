@@ -41,11 +41,11 @@ The AI boxes are off on your computer, and on for the preview. To see them here 
 
 ## How the page works
 
-It opens with one question and nothing else to figure out. A student:
+Three quick questions and the ask box sit on top, with every award below from the start. A student:
 
-1. Taps what they want to do, their year and their citizenship. Any question can be skipped.
+1. Taps what they want to do, their year and their citizenship. Any question can be skipped, and the list narrows with each tap.
 2. Sees every award, soonest deadline first, with the ones that probably don't fit at the end. Their answers appear as one sentence, and each part can be changed in place.
-3. Opens an award to see "How to apply" first, with steps for that award, then "When is it due?" and "Can I apply?".
+3. Reads everything on the card: dates, rules, requirements, steps and links. Nothing else has to be opened. "Apply" goes straight to the first step, which is the official site, Hamilton's page or a meeting.
 4. Saves awards, then prints them or adds the dates to a calendar.
 
 One box handles search and questions. Typing part of an award's name finds it in the browser, for free. Only a question goes to the AI.

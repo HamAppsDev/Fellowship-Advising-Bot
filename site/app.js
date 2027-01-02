@@ -1,4 +1,5 @@
-// Draws the page: three one-tap questions, then the awards that fit. Details, saved awards and privacy open in a side panel.
+// Draws the page: three one-tap questions and the ask box on top, with every award below. Each card holds everything about its award.
+// Only saved awards and privacy open in the side panel.
 // Choices live only in the variables below: refreshing or closing the page clears them.
 // Nothing here writes to cookies, storage or the address bar (the browser's Back button only knows a step number), and the only request is for data.json,
 // unless the AI help is switched on. ai.js then sends the question typed in the ask bar, and nothing else.
@@ -84,36 +85,64 @@ function deadlineLines(a, time) {
   return out;
 }
 const bullets = (title, items, tag = 'h4') => items.length ? [h(tag, { class: 'minor' }, title), h('ul', {}, items.map(t => h('li', {}, t)))] : [];
-const fact = (k, v) => h('div', {}, h('dt', {}, k), h('dd', v ? {} : { class: 'unknown' }, v || "Hamilton's page doesn't say"));
 function sources(a) {
   const rows = [['Nomination', a.nomination_required], ['Deadline', a.deadline_source && { sources: [a.deadline_source] }], ...a.other_dates.map(d => ['Date', d]), ['Class year', a.class_years], ['Citizenship', a.citizenship], ['GPA', a.gpa], ['Field', a.fields_of_study], ...a.other_requirements.map(r => ['Requirement', r])];
   return h('ul', { class: 'sources' }, rows.flatMap(([k, o]) => (o?.sources || []).map(s => h('li', {}, `${k}: `, s.url ? [`“${s.text}” `, link(s.url, s.url === LIST_PAGE ? 'Awards list' : 'Award page')] : s.text))));
 }
-function awardPanel(a) {
-  const r = evaluate(a, profile, ctx()), known = answered(), prefers = a.other_requirements.filter(x => x.kind === 'preference').map(x => x.text);
-  const line = (k, icon, label, text) => h('li', { class: k }, h('span', { class: 'icon', 'aria-hidden': 'true' }, icon), h('span', {}, h('span', { class: 'sr' }, `${label}: `), text));
-  const facts = h('dl', { class: 'facts' },
-    fact('Class year', classText(a) && classText(a)[0].toUpperCase() + classText(a).slice(1) + (a.class_years.note ? `. ${a.class_years.note}` : '')),
-    fact('Citizenship', citizenshipText(a) && citizenshipText(a) + (a.citizenship.note ? ` ${a.citizenship.note}` : '')),
-    fact('Minimum GPA', gpaText(a)), fact('Field of study', fieldText(a) && fieldText(a)[0].toUpperCase() + fieldText(a).slice(1) + (a.fields_of_study.note ? `. ${a.fields_of_study.note}` : '')));
-  const must = a.other_requirements.filter(x => x.kind === 'requirement').map(x => x.private_check ? `${x.text} (check this privately)` : x.text), nom = a.nomination_required;
-  const how = howToApply(a, r.time, new Date()), url = { official: a.official_url, hamilton: a.hamilton_url, meet: data.meta.compass_url }, go = { official: 'Official site', hamilton: "Hamilton's page", meet: 'Book a meeting' };
-  const can = known ? [h('ul', { class: 'checks' }, r.blockers.map(c => line('no', '✕', 'Does not fit', c.text)), r.why.map(c => line('yes', '✓', 'Fits', c.text)), r.confirm.map(c => line('maybe', '?', 'To check', c.text))), r.silent ? h('p', { class: 'small' }, goodLink(a) ? r.silent : r.silent.replace('Check the official site', 'Ask Melissa Welshans')) : null]
-    : [facts, h('p', { class: 'small' }, 'Answer the quick questions on the main page to check this against your year and citizenship.')];
-  const checkFirst = known ? [] : a.other_requirements.filter(x => x.kind === 'requirement' && !x.plan).map(x => x.private_check ? `${x.text} (check this privately)` : x.text);
-  openPanel(h('h2', { id: 'panel-title', tabindex: '-1' }, a.name), known ? badge(r) : null, h('p', {}, a.description),
-    h('h3', {}, 'How to apply'), how.warning ? h('p', { class: 'warn' }, how.warning) : null,
-    h('ol', { class: 'how' }, how.steps.map(([what, more, to]) => h('li', {}, h('strong', {}, what), more ? ` ${more}` : '', to && to !== how.main ? [' ', link(url[to], go[to], `for ${a.name}`)] : null))),
-    h('div', { class: 'actions' }, h('a', { class: 'button', href: url[how.main], target: '_blank', rel: 'noopener noreferrer' }, how.label, h('span', { class: 'sr' }, ` for ${a.name} (opens in a new tab)`)), saveButton(a)),
-    h('h3', {}, 'When is it due?'), deadlineLines(a, r.time),
-    h('h3', {}, 'Can I apply?'), can, bullets('Before you apply, you need', [...checkFirst, ...r.needs]), bullets('Helpful to have', prefers),
-    r.after.length ? [h('h3', {}, 'If you win'), h('p', {}, "This comes after you're chosen. You don't need it to apply."), h('ul', {}, r.after.map(t => h('li', {}, t)))] : null,
-    h('h3', {}, 'More'), h('p', { class: 'small' }, `${NOMINATION[nom.value]}. ${nom.value === 'yes' ? NOMINATION_MEANS : nom.value === 'unclear' ? nom.note || '' : ''}`),
-    h('p', {}, link(RECIPIENTS_PAGE, 'See which Hamilton students have won'), ' and what they did.'),
-    h('details', {}, h('summary', {}, 'Full rules and sources'), known ? [facts, bullets('Requirements', must)] : null,
-      h('p', { class: 'links' }, a.hamilton_url ? link(a.hamilton_url, 'Hamilton page', `for ${a.name}`) : link(LIST_PAGE, "Hamilton's awards list", `for ${a.name}`), a.official_url ? h('span', {}, link(a.official_url, a.link_problem ? "Link on Hamilton's list" : 'Official site', `for ${a.name}`), a.link_problem ? ' (may not open the right page)' : '') : null),
-      h('h4', { class: 'minor' }, "Hamilton's wording"), sources(a), h('p', { class: 'small' }, `Our labels, not Hamilton's: ${join(a.purpose_tags.map(t => TAG_LABEL[t]))}.`)),
-    h('p', { class: 'small' }, `Confirm details with the official site or the fellowships office. Data last checked on ${plainDate(data.meta.last_checked)}.`));
+// ---------- Everything about one award ----------
+const cap = t => t[0].toUpperCase() + t.slice(1);
+function citizenshipShort(a) {
+  const c = a.citizenship, key = c.status === 'conflict' ? '' : [c.us_citizen, c.us_permanent_resident, c.other_citizen].join();
+  return { 'yes,yes,yes': 'Any citizenship', 'yes,no,no': 'U.S. citizens only', 'yes,yes,no': 'U.S. citizens and permanent residents' }[key] || citizenshipText(a);
+}
+const MARK = { ok: ['yes', '✓', 'Fits'], no: ['no', '✕', 'Does not fit'], check: ['maybe', '?', 'To check'] };
+// One rule on a card. Once the student has answered that question, it also gets a mark and, when needed, the reason.
+function rule(r, topic, label, text, note, asked) {
+  const c = text && asked && [...r.blockers, ...r.why, ...r.confirm].find(x => x.topic === topic), m = c && MARK[c.result];
+  let more = c && topic !== 'citizenship' ? [c.neutral, `For ${text}.`, `Open to ${text}.`].reduce((t, x) => t.replace(x, ''), c.text).trim() : '';
+  if (note && !more.includes(note)) more = `${more} ${note}`.trim();
+  return h('div', { class: m ? m[0] : null }, h('dt', {}, label), h('dd', { class: text ? null : 'unknown' }, m ? h('span', { class: 'icon' }, h('span', { 'aria-hidden': 'true' }, m[1]), h('span', { class: 'sr' }, `${m[2]}: `)) : null, text ? cap(text) : 'Not listed'), more ? h('dd', { class: 'small' }, more) : null);
+}
+const wide = (label, items) => items.length ? h('div', { class: 'wide' }, h('dt', {}, label), h('dd', {}, h('ul', {}, items.map(t => h('li', {}, t))))) : null;
+const NOMINATE = { yes: 'Yes. You apply through the fellowships office first.', no: 'No. You can apply without being nominated.' };
+function dueBlock(r) {
+  const a = r.award, now = new Date(), [kind, , left] = dueText(a, r.time), exact = s => longDate(s).replace(/^\w+, /, '');
+  const step = { 'campus-intent-to-apply': 'intent to apply', 'campus-preliminary-form': 'preliminary form' }[a.deadline_type], lines = [];
+  // Dates already written into the steps are not repeated here.
+  const others = fixedDates(a, now).filter(d => !/^Full campus/.test(d.text) || d.text.endsWith('(passed)') || a.nomination_required.value === 'unclear').map(d => d.text);
+  if (r.time.state === 'passed') lines.push('Closed for this cycle', `${step ? `The ${step} was` : 'It was'} due ${exact(a.deadline)}`);
+  else if (r.time.state === 'unknown') lines.push('No deadline listed', looseDates(a).length ? '' : goodLink(a) ? 'Check the official site' : 'Ask Melissa Welshans');
+  else lines.push(`Due ${exact(r.time.next ? a.other_dates.find(d => d.date && +deadlineMoment(d.date) === +r.time.next).date : a.deadline)}`, `${cap(left)}${r.time.next ? ' for the full campus application' : step ? ` for the ${step}, an early step` : ''}`);
+  return h('div', { class: `due ${kind}` }, h('p', {}, lines[0]), [lines[1], ...others, ...looseDates(a).map(d => `${d.label}: Hamilton's page says “${d.text}” with no year`)].filter(Boolean).map(t => h('p', { class: 'small' }, t)));
+}
+const money = text => text.split(/([$£€]\d[\d,]*)/).map((t, i) => i % 2 ? h('strong', {}, t) : t);
+function awardDetails(r) {
+  const a = r.award, now = new Date(), nom = a.nomination_required, how = howToApply(a, r.time, now), events = calendarEvents([a], now), url = { official: a.official_url, hamilton: a.hamilton_url, meet: data.meta.compass_url };
+  const say1 = x => x.private_check ? `${x.text} (check this privately)` : x.text, must = a.other_requirements.filter(x => x.kind === 'requirement' && !x.after_award).map(say1);
+  const verb = r.time.state === 'passed' ? 'Get ready for next time' : how.main === 'meet' && nom.value !== 'yes' ? 'Ask how to apply' : 'Apply', goes = { official: 'Opens the official site', hamilton: "Opens Hamilton's page", meet: 'Book a meeting with Melissa Welshans' }[how.main];
+  return [h('dl', { class: 'rules' },
+    rule(r, 'class', 'Class year', classText(a), a.class_years.note, profile.gradYear), rule(r, 'citizenship', 'Citizenship', citizenshipShort(a), a.citizenship.note, profile.citizenship.length),
+    rule(r, 'gpa', 'Minimum GPA', gpaText(a), null, profile.gpa), rule(r, 'field', 'Field of study', fieldText(a), a.fields_of_study.note, profile.concentrations.length),
+    h('div', { class: 'wide' }, h('dt', {}, 'Does Hamilton have to nominate you?'), h('dd', {}, NOMINATE[nom.value] || nom.note || 'Unclear. Ask the fellowships office.')),
+    wide('You also need', must), wide('Helpful to have', r.prefers), wide('If you win (not needed to apply)', r.after)),
+  h('div', { class: 'steps' }, h('h3', {}, 'How to apply'), how.warning ? h('p', { class: 'warn' }, how.warning) : null, h('ol', { class: 'how' }, how.steps.map(([what, more]) => h('li', {}, h('strong', {}, what), more ? ` ${more}` : '')))),
+  h('a', { class: 'button apply', href: url[how.main], target: '_blank', rel: 'noopener noreferrer' }, verb, h('span', { class: 'goes' }, goes), h('span', { class: 'sr' }, ` for ${a.name} (opens in a new tab)`)),
+  h('div', { class: 'links' }, a.official_url ? h('span', {}, link(a.official_url, a.link_problem ? "Link on Hamilton's list" : 'Official site', `for ${a.name}`), a.link_problem ? ' (may not open the right page)' : '') : null,
+    a.hamilton_url ? link(a.hamilton_url, "Hamilton's page", `for ${a.name}`) : link(LIST_PAGE, "Hamilton's awards list", `for ${a.name}`), how.main === 'meet' ? null : link(data.meta.compass_url, 'Meet with Melissa Welshans', `about ${a.name}`),
+    events.length ? h('button', { type: 'button', class: 'plain', onclick: () => download(`${a.id}.ics`, 'text/calendar;charset=utf-8', makeIcs([a], new Date())) }, 'Add to calendar', h('span', { class: 'sr' }, ` ${a.name}`)) : null),
+  h('details', {}, h('summary', {}, "Hamilton's exact wording", h('span', { class: 'sr' }, ` for ${a.name}`)), sources(a))];
+}
+function card(r) {
+  const a = r.award;
+  return h('li', { class: 'card' }, dueBlock(r), h('div', { class: 'head' }, h('h2', { tabindex: '-1' }, a.name), saveButton(a)),
+    h('p', { class: 'tags' }, a.purpose_tags.map(t => h('span', {}, TAG_LABEL[t]))), answered() ? badge(r) : null, h('p', {}, money(a.description)), awardDetails(r));
+}
+// The same details inside an answer, folded so the answer itself stays short.
+const unfold = (a, label) => h('details', { class: 'unfold' }, h('summary', {}, label, h('span', { class: 'sr' }, `: ${a.name}`)), awardDetails(evaluate(a, profile, ctx())));
+// An award picked by name opens right under the box, so nobody has to hunt for it in the list.
+function showAward(a) {
+  goal = null; $('#hits').replaceChildren(); $('#answer').hidden = false;
+  $('#answer-body').replaceChildren(h('ul', { class: 'cards one' }, card(evaluate(a, profile, ctx())))); $('#answer-body h2').focus();
 }
 
 // ---------- Three quick questions ----------
@@ -121,7 +150,7 @@ const gradYearFor = cls => cls === 'graduated' ? cls : gradYearOptions(new Date(
 // Each option: key, words on the button, words in "I'm a ... and I want to ..." on the results page.
 const GOAL_TAGS = { abroad: ['study-abroad', 'teaching-abroad', 'language-study'], research: ['research'], grad: ['graduate-study'], help: ['public-service'], money: ['undergraduate-support'], work: ['work-experience'], own: ['independent-project'], create: ['arts-and-writing'] };
 const QUESTIONS = [
-  { name: 'What you want to do', ask: 'What do you want to do?', note: () => `Hamilton lists ${data.awards.length} fellowships and scholarships. Three quick taps to find yours.`, skip: "I'm not sure yet", none: 'see everything',
+  { name: 'What you want to do', ask: 'What do you want to do?', note: () => `Hamilton lists ${data.awards.length} fellowships and scholarships. Three quick taps to find yours, or scroll down to see them all.`, skip: "I'm not sure yet", none: 'see everything',
     options: [['abroad', 'Go abroad', 'go abroad'], ['research', 'Do research', 'do research'], ['grad', 'Go to grad school', 'go to grad school'], ['help', 'Help people', 'help people'], ['money', 'Pay for college', 'pay for college'], ['work', 'Get work experience', 'get work experience'], ['own', 'Do my own project', 'do my own project'], ['create', 'Make art or write', 'make art or write']],
     get: () => Object.keys(GOAL_TAGS).find(k => GOAL_TAGS[k].join() === profile.interests.join()) || '', set: k => { profile.interests = GOAL_TAGS[k] || []; } },
   { name: 'Your year', ask: 'What year are you?', skip: 'Skip', none: 'student',
@@ -149,8 +178,9 @@ function drawSentence() {
     h('button', { type: 'button', class: 'plain', id: 'reset', onclick: () => { profile = emptyProfile(); include.gpa = include.citizenship = false; go(0); } }, 'Start over')));
 }
 function show(n, focus = true) {
-  const keep = n && goal; step = n; clearAnswer(); goal = keep; const done = step === RESULTS; $('#results').hidden = !done;
-  if (done) { drawSentence(); drawResults(); } else drawQuestion();
+  const keep = n && goal; step = n; clearAnswer(); goal = keep; const done = step === RESULTS; $('#app').classList.toggle('done', done);
+  if (done) drawSentence(); else drawQuestion();
+  drawResults();
   if (focus) { scrollTo(0, 0); $(done ? '#results-title' : '#question').focus({ preventScroll: true }); }
 }
 function go(n, focus) { if (n !== step) history.pushState({ step: n }, ''); show(n, focus); }
@@ -158,13 +188,6 @@ function go(n, focus) { if (n !== step) history.pushState({ step: n }, ''); show
 addEventListener('popstate', e => { if (panel.open) { panel.close(); history.pushState({ step }, ''); } else if (data) show(e.state?.step ?? 0); });
 
 // ---------- The awards ----------
-function card(r) {
-  const a = r.award, [kind, due, left] = dueText(a, r.time);
-  return h('li', { class: 'card' }, h('p', { class: `due ${kind}` }, due, left ? h('span', {}, ` · ${left}`) : null),
-    h('h2', {}, h('button', { type: 'button', class: 'open', onclick: () => awardPanel(a) }, a.name)),
-    h('p', { class: 'tags' }, a.purpose_tags.slice(0, 3).map(t => TAG_LABEL[t]).join(' · ')),
-    h('div', { class: 'foot' }, answered() ? badge(r) : h('p', { class: 'verdict' }, classText(a) ? `For ${classText(a)}` : NOMINATION[a.nomination_required.value]), saveButton(a)));
-}
 const isOpen = r => ['upcoming', 'late'].includes(r.time.state);
 function drawResults(announce) {
   const all = matchAll(data.awards, profile, ctx()).filter(r => !profile.interests.length || r.interests.length), known = answered();
@@ -173,7 +196,7 @@ function drawResults(announce) {
   const rows = all.filter(r => !known || r.group !== 'unlikely').sort((x, y) => rank(x) - rank(y) || byDeadline(x, y)), no = known ? all.filter(r => r.group === 'unlikely').sort((x, y) => y.later - x.later || byDeadline(x, y)) : [];
   const title = `${rows.length || 'No'} award${rows.length === 1 ? '' : 's'}${known ? ' might fit you' : ''}`, ul = h('ul', { class: 'cards' }, rows.map(card));
   $('#results-title').textContent = title;
-  $('#hint').textContent = !rows.length ? 'Try changing a word in the sentence above.' : isOpen(rows[0]) ? 'Soonest deadlines first.' : 'None has an upcoming deadline listed. Open one to see what to check.';
+  $('#hint').textContent = !rows.length ? 'Try changing your answers above.' : isOpen(rows[0]) ? 'Soonest deadlines first.' : 'None has an upcoming deadline listed.';
   $('#cards').replaceChildren(rows.length ? ul : '', no.length ? h('div', { class: 'nofit' }, h('h2', {}, `${plural(no.length, 'award')} probably ${no.length === 1 ? "doesn't" : "don't"} fit`), h('ul', { class: 'cards' }, no.map(card))) : '');
   if (goal) paintGoal(); // changing the sentence updates the recommendation too
   if (announce) say(title);
@@ -230,8 +253,8 @@ function goalAnswer() {
   const no = rows.filter(r => r.group === 'unlikely'), next = rows.filter(r => r.group !== 'unlikely' && later(r)), now = rows.filter(r => r.group !== 'unlikely' && !later(r)).sort((x, y) => (y.group === 'fit') - (x.group === 'fit'));
   const why = (k, icon, label, text) => h('li', { class: k }, h('span', { class: 'icon', 'aria-hidden': 'true' }, icon), h('span', {}, h('span', { class: 'sr' }, `${label}: `), text));
   const item = (r, best) => { const [kind, due, left] = dueText(r.award, r.time); return h('li', { class: best ? 'match best' : 'match' }, best ? h('p', { class: 'pill' }, r.group === 'fit' ? 'Best match for you' : 'Closest match for you') : null,
-    h('div', { class: 'head' }, h('h3', {}, h('button', { type: 'button', class: 'plain name', onclick: () => awardPanel(r.award) }, r.award.name)), saveButton(r.award)), h('p', { class: `due ${kind}` }, due, left ? h('span', {}, ` · ${left}`) : null), best ? h('p', {}, r.award.description) : null,
-    h('ul', { class: 'checks' }, r.blockers.map(c => why('no', '✕', 'Why not', c.text)), r.group === 'unlikely' ? null : [r.why.map(c => why('yes', '✓', 'Why it fits', c.text)), r.confirm.slice(0, 3).map(c => why('maybe', '?', 'To check', c.text))])); };
+    h('div', { class: 'head' }, h('h3', {}, r.award.name), saveButton(r.award)), h('p', { class: `due ${kind}` }, due, left ? h('span', {}, ` · ${left}`) : null), best ? h('p', {}, r.award.description) : null,
+    h('ul', { class: 'checks' }, r.blockers.map(c => why('no', '✕', 'Why not', c.text)), r.group === 'unlikely' ? null : [r.why.map(c => why('yes', '✓', 'Why it fits', c.text)), r.confirm.slice(0, 3).map(c => why('maybe', '?', 'To check', c.text))]), unfold(r.award, 'Rules and how to apply')); };
   const part = (title, list, best) => list.length ? [h('h2', {}, title), h('ul', { class: 'matches' }, list.map((r, i) => item(r, best && !i)))] : [];
   return [now.length ? null : h('p', {}, 'None of the awards on that subject is open to you right now. Here is what comes closest.'), part('Start here', now, true), part('Good for later', next), part("Strong match, but you can't apply", no), note];
 }
@@ -242,7 +265,7 @@ function showAnswer(r, q) {
   if (r.kind === 'answer' && !awards.length) return [h('p', {}, topics.includes('nomination') ? NOMINATION_MEANS : ASK_TEXT.no_such_award())];
   return [r.kind === 'answer' ? null : h('p', {}, (ASK_TEXT[r.kind] || ASK_TEXT.not_in_data)()),
     ...awards.map(a => h('div', { class: 'answer' }, h('div', { class: 'head' }, h('h2', {}, a.name), saveButton(a)), topics.length ? h('dl', {}, topics.map(t => factRow(a, t))) : null,
-      h('p', {}, h('button', { type: 'button', class: 'plain', onclick: () => awardPanel(a) }, 'How do I apply?', h('span', { class: 'sr' }, ` ${a.name}`))))),
+      unfold(a, 'Rules and how to apply'))),
     awards.length ? h('p', { class: 'small' }, "Facts come from Hamilton's award data. The AI only chose which to show.") : null];
 }
 // One box for both: typing part of a name lists matching awards right here, and a question goes to the AI.
@@ -256,13 +279,13 @@ const spark = () => $('#ask-label .spark').cloneNode(true);
 function setUpAsk() {
   const box = $('#ask'), out = $('#answer'), go = $('#ask-go'), body = $('#answer-body'), hits = $('#hits');
   clearAnswer = () => { goal = null; out.hidden = true; body.replaceChildren(); hits.replaceChildren(); box.value = ''; };
-  const list = max => { const found = findAwards(box.value.trim()); hits.replaceChildren(...found.slice(0, max).map(a => h('li', {}, h('button', { type: 'button', onclick: () => awardPanel(a) }, a.name)))); return found; };
+  const list = max => { const found = findAwards(box.value.trim()); hits.replaceChildren(...found.slice(0, max).map(a => h('li', {}, h('button', { type: 'button', onclick: () => showAward(a) }, a.name)))); return found; };
   async function send() {
     const q = box.value.trim();
     if (go.getAttribute('aria-disabled')) return;
     if (q.length < 3) { say('Type a name or a question first.'); return box.focus(); }
     const found = list(Infinity);
-    if (found.length === 1) return awardPanel(found[0]);
+    if (found.length === 1) return showAward(found[0]);
     if (found.length) return say(`${found.length} awards match.`);
     goal = null; out.hidden = false;
     if (!ai.on) return body.replaceChildren(h('p', {}, 'No award matches that. Try part of its name.'));
@@ -337,7 +360,7 @@ try {
   const done = data.awards.filter(a => a.verified).length;
   if (done < data.awards.length) $('#draft').textContent = done ? `Draft: ${done} of ${data.awards.length} awards checked by the fellowships office so far.` : 'Draft: not yet checked by the fellowships office.';
   $('#checked').textContent = `Data last checked on ${plainDate(data.meta.last_checked)}.`;
-  $('#todo').replaceChildren(h('strong', {}, 'Found one?'), ' Save it, then ', link(data.meta.compass_url, 'meet Melissa Welshans', 'in Compass'), '.');
+  $('#todo').replaceChildren(h('strong', {}, 'Found one?'), ' Save it, then ', link(data.meta.compass_url, 'meet Melissa Welshans', 'in Compass'), '. ', link(RECIPIENTS_PAGE, 'See which Hamilton students have won'), '.');
   $('#open-shortlist').addEventListener('click', shortlistPanel); $('#open-privacy').addEventListener('click', () => openPanel(privacyView()));
   history.replaceState(null, ''); setUpAsk(); paintAsk(); show(0, false); $('#app').hidden = false; $('#loading').remove();
   if (HAS_AI) aiStatus().then(s => { ai = s; paintAsk(); }); // the page never waits for this
