@@ -35,7 +35,7 @@ Topics:
 - field: majors, concentrations or subjects
 - requirements: anything else an applicant must have or do
 
-Kinds ("kind" must be one of these eight words, never a topic):
+Kinds ("kind" must be one of these nine words, never a topic):
 - answer: at least one topic covers the question. Use this even if the list says "not stated" or does not show the fact, such as a date or a dollar amount, because the tool shows what is known
 - not_in_data: the question is about a listed award but no topic covers it, such as interviews, past winners or who to ask for letters. Never use it for dates, money, GPA, citizenship, class year, field or nomination
 - no_such_award: it gives the name of an award that is not in the list. Do not substitute a similar one. A question that gives no award name is never this kind
@@ -43,11 +43,12 @@ Kinds ("kind" must be one of these eight words, never a topic):
 - chances: it asks how likely someone is to win, or which award is easiest
 - essay: it asks for an essay, statement, letter or edits to one
 - browse: it asks which awards fit a class year, month, field or other condition, or for any list across many awards. Do not list them yourself
-- off_topic: anything else
+- goal: the student says what they want to do, study or work on, such as a research subject, and names no award. Pick up to eight awards whose description and field allow that subject, closest first. Include both awards for current undergraduates and awards for after graduation, whatever year the student is in, because the tool checks who can apply. A narrow subject counts as part of its wider field, so a kind of animal counts as biology. Skip awards limited to other subjects. Give no topics
+- off_topic: anything else. Something a student wants to study, research or do is a goal, not off_topic
 
 If a question describes an activity and place without naming an award, such as teaching in a certain country, read the descriptions, pick the awards that fit, and use "answer" with the description topic.
 
-Give at most five award IDs, copied exactly. Choose only the topics the question needs. Always use the route_question tool. ${SAFETY}
+Give at most five award IDs (eight for a goal), copied exactly. Choose only the topics the question needs. Always use the route_question tool. ${SAFETY}
 
 Awards:
 ${awards.map(catalogLine).join('\n')}`,

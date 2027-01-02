@@ -74,7 +74,7 @@ function checkClass(a, gradYear, now, time) {
   if (classes.includes('recent-graduate') && list.includes('any')) return r('check', `${forWhom} ${when} Check whether graduates count.`);
   if (time.state === 'unknown') {
     const next = classesAt(gradYear, addYears(now, 1));
-    if (meets(list, next)) return r('check', `${forWhom} You'd be ${describeClass(next)} next year. No deadline is listed, so check when to apply.`);
+    if (meets(list, next)) return r('check', `${forWhom} You'd be ${describeClass(next)} next year. No deadline is listed, so check when to apply.`, { nextYear: true });
   }
   if (list.some(c => c !== 'graduate-student')) for (let n = 1; n <= 5; n++) {
     const then = addYears(ref, n), c = classesAt(gradYear, then);

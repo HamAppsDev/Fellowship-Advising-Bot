@@ -130,7 +130,7 @@ const QUESTIONS = [
 const RESULTS = QUESTIONS.length;
 function drawQuestion() {
   const q = QUESTIONS[step], pick = k => { q.set(k); go(step + 1); };
-  $('#stage').replaceChildren(h('p', { class: 'small' }, `Question ${step + 1} of ${RESULTS}`), h('h1', { id: 'question', tabindex: '-1' }, q.ask), q.note ? h('p', { class: 'note' }, q.note()) : '',
+  $('#stage').replaceChildren(h('p', { class: 'small' }, goal ? `To find the best match for “${goal.q}”` : `Question ${step + 1} of ${RESULTS}`), h('h1', { id: 'question', tabindex: '-1' }, q.ask), q.note ? h('p', { class: 'note' }, q.note()) : '',
     h('div', { class: 'tiles', role: 'group', 'aria-labelledby': 'question' }, q.options.map(([k, label]) => h('button', { type: 'button', class: 'tile', onclick: () => pick(k) }, label)), h('button', { type: 'button', class: 'tile quiet', onclick: () => pick('') }, q.skip)),
     step ? h('button', { type: 'button', class: 'plain', onclick: () => history.back() }, 'Back') : '');
 }
@@ -145,7 +145,7 @@ function drawSentence() {
     h('button', { type: 'button', class: 'plain', id: 'reset', onclick: () => { profile = emptyProfile(); include.gpa = include.citizenship = false; go(0); } }, 'Start over')));
 }
 function show(n, focus = true) {
-  step = n; clearAnswer(); const done = step === RESULTS; $('#results').hidden = !done;
+  const keep = n && goal; step = n; clearAnswer(); goal = keep; const done = step === RESULTS; $('#results').hidden = !done;
   if (done) { drawSentence(); drawResults(); } else drawQuestion();
   if (focus) { scrollTo(0, 0); $(done ? '#results-title' : '#question').focus({ preventScroll: true }); }
 }
@@ -172,6 +172,7 @@ function drawResults(announce) {
   $('#hint').textContent = !rows.length ? 'Try changing a word in the sentence above.' : isOpen(rows[0]) ? 'Start here. The soonest deadlines are first.' : 'None has an upcoming deadline listed. Open one to see what to check.';
   const more = rows.length > FIRST ? h('button', { type: 'button', class: 'more', onclick: () => { more.remove(); ul.append(...rows.slice(FIRST).map(card)); ul.children[FIRST].querySelector('.open').focus(); } }, `Show all ${rows.length}`) : '';
   $('#cards').replaceChildren(rows.length ? ul : '', more, no.length ? h('details', { class: 'nofit' }, h('summary', {}, `${plural(no.length, 'award')} probably ${no.length === 1 ? "doesn't" : "don't"} fit`), h('ul', { class: 'cards' }, no.map(card))) : '');
+  if (goal) paintGoal(); // changing the sentence updates the recommendation too
   if (announce) say(title);
 }
 
@@ -213,9 +214,28 @@ function applyQuestion(q) {
   go(RESULTS, false);
   return `The list below now shows awards that might fit ${join([...(abroad ? ['international students'] : []), ...(years.length === 1 ? [CLASS_LABEL[years[0]]] : [])])}.`;
 }
+// A goal, such as "I want to do black hole research". The AI only picks awards on that subject. Whether this student can get them,
+// and every reason shown, comes from the matching rules in the browser, so the AI is never told the student's year or citizenship.
+let goal = null;
+function paintGoal() { $('#answer').hidden = false; $('#answer-body').replaceChildren(h('p', { class: 'asked' }, goal.q), h('div', { class: 'reply' }, spark(), h('div', {}, goalAnswer()))); }
+function goalAnswer() {
+  if (!goal.awards.length) return [h('p', {}, "Nothing on Hamilton's list clearly matches that. Ask ", meet(), ' for ideas', answered() ? ', or look through the list below.' : ', or answer the quick questions to see what might fit.')];
+  const note = h('p', { class: 'small' }, "The AI picked these awards by subject and can miss some. The reasons come from Hamilton's pages, not the AI.");
+  if (!answered()) return [h('p', {}, h('strong', {}, `${plural(goal.awards.length, 'award')} could suit that.`), ' Tell us your year and citizenship to see which you can get, and why.'),
+    h('p', {}, h('button', { type: 'button', class: 'primary', onclick: () => go(1) }, 'See which ones I can get')), h('ul', { class: 'cards' }, goal.awards.map(a => card(evaluate(a, profile, ctx())))), note];
+  const rows = goal.awards.map(a => evaluate(a, profile, ctx())), later = r => r.time.state === 'passed' || r.confirm.some(c => c.nextYear);
+  const no = rows.filter(r => r.group === 'unlikely'), next = rows.filter(r => r.group !== 'unlikely' && later(r)), now = rows.filter(r => r.group !== 'unlikely' && !later(r)).sort((x, y) => (y.group === 'fit') - (x.group === 'fit'));
+  const why = (k, icon, label, text) => h('li', { class: k }, h('span', { class: 'icon', 'aria-hidden': 'true' }, icon), h('span', {}, h('span', { class: 'sr' }, `${label}: `), text));
+  const item = (r, best) => { const [kind, due, left] = dueText(r.award, r.time); return h('li', { class: best ? 'match best' : 'match' }, best ? h('p', { class: 'pill' }, r.group === 'fit' ? 'Best match for you' : 'Closest match for you') : null,
+    h('div', { class: 'head' }, h('h3', {}, h('button', { type: 'button', class: 'plain name', onclick: () => awardPanel(r.award) }, r.award.name)), saveButton(r.award)), h('p', { class: `due ${kind}` }, due, left ? h('span', {}, ` · ${left}`) : null), best ? h('p', {}, r.award.description) : null,
+    h('ul', { class: 'checks' }, r.blockers.map(c => why('no', '✕', 'Why not', c.text)), r.group === 'unlikely' ? null : [r.why.map(c => why('yes', '✓', 'Why it fits', c.text)), r.confirm.slice(0, 3).map(c => why('maybe', '?', 'To check', c.text))])); };
+  const part = (title, list, best) => list.length ? [h('h2', {}, title), h('ul', { class: 'matches' }, list.map((r, i) => item(r, best && !i)))] : [];
+  return [now.length ? null : h('p', {}, 'None of the awards on that subject is open to you right now. Here is what comes closest.'), part('Start here', now, true), part('Good for later', next), part("Strong match, but you can't apply", no), note];
+}
 function showAnswer(r, q) {
   const awards = knownOnly(r.award_ids, data.awards.map(a => a.id)).map(byId), topics = knownOnly(r.topics, TOPICS);
   if (r.kind === 'browse') { const text = applyQuestion(q); if (!text) go(RESULTS, false); return [h('p', {}, text || ASK_TEXT.browse())]; }
+  if (r.kind === 'goal') { goal = { q, awards }; return goalAnswer(); }
   if (r.kind === 'answer' && !awards.length) return [h('p', {}, topics.includes('nomination') ? NOMINATION_MEANS : ASK_TEXT.no_such_award())];
   return [r.kind === 'answer' ? null : h('p', {}, (ASK_TEXT[r.kind] || ASK_TEXT.not_in_data)()),
     ...awards.map(a => h('div', { class: 'answer' }, h('div', { class: 'head' }, h('h2', {}, a.name), saveButton(a)), topics.length ? h('dl', {}, topics.map(t => factRow(a, t))) : null,
@@ -229,9 +249,10 @@ function findAwards(q) {
   const has = text => words.every(w => text.toLowerCase().includes(w)), named = data.awards.filter(a => has(a.name));
   return named.length ? named : data.awards.filter(a => has([a.name, a.description, a.citizenship.countries || '', fieldText(a) || '', ...a.purpose_tags.map(t => TAG_LABEL[t])].join(' ')));
 }
+const spark = () => $('#ask-label .spark').cloneNode(true);
 function setUpAsk() {
   const box = $('#ask'), out = $('#answer'), go = $('#ask-go'), body = $('#answer-body'), hits = $('#hits');
-  clearAnswer = () => { out.hidden = true; body.replaceChildren(); hits.replaceChildren(); box.value = ''; };
+  clearAnswer = () => { goal = null; out.hidden = true; body.replaceChildren(); hits.replaceChildren(); box.value = ''; };
   const list = max => { const found = findAwards(box.value.trim()); hits.replaceChildren(...found.slice(0, max).map(a => h('li', {}, h('button', { type: 'button', onclick: () => awardPanel(a) }, a.name)))); return found; };
   async function send() {
     const q = box.value.trim();
@@ -240,21 +261,22 @@ function setUpAsk() {
     const found = list(Infinity);
     if (found.length === 1) return awardPanel(found[0]);
     if (found.length) return say(`${found.length} awards match.`);
-    out.hidden = false;
+    goal = null; out.hidden = false;
     if (!ai.on) return body.replaceChildren(h('p', {}, 'No award matches that. Try part of its name.'));
-    go.setAttribute('aria-disabled', 'true'); body.replaceChildren(h('p', {}, 'Looking that up…'));
+    go.setAttribute('aria-disabled', 'true'); body.replaceChildren(h('p', { class: 'asked' }, q), h('div', { class: 'reply thinking' }, spark(), h('div', {}, h('p', {}, 'Looking that up…'), h('span', { class: 'bar1' }), h('span', { class: 'bar2' }))));
     const r = await askAi('ask', q), reply = r.error ? [h('p', {}, AI_ERROR[r.error])] : showAnswer(r, q);
     go.removeAttribute('aria-disabled'); out.hidden = false;
-    body.replaceChildren(...[h('p', { class: 'asked' }, `“${q}”`), ...reply, removedNote(r.removed)].filter(Boolean));
+    body.replaceChildren(h('p', { class: 'asked' }, q), h('div', { class: 'reply' }, spark(), h('div', {}, reply, removedNote(r.removed))));
   }
-  box.maxLength = MAX_TEXT;
+  box.maxLength = MAX_TEXT; document.querySelectorAll('#examples button').forEach(b => b.addEventListener('click', () => { box.value = b.textContent; send(); }));
   box.addEventListener('input', () => { const n = list(5).length; if (n) say(`${plural(n, 'award')} ${n === 1 ? 'matches' : 'match'}.`); });
   $('#ask-form').addEventListener('submit', e => { e.preventDefault(); send(); });
   $('#answer-close').addEventListener('click', () => { clearAnswer(); box.focus(); });
 }
 function paintAsk() {
-  $('#ask-label').textContent = ai.on ? 'Or just ask' : 'Or search by name'; $('#ask-go').textContent = ai.on ? 'Ask' : 'Search';
-  $('#ask').placeholder = ai.on ? 'When is the Truman due?' : 'Truman'; $('#ask-note').textContent = ai.on ? AI_NOTICE : ''; $('#demo').hidden = !ai.demo;
+  $('#ask-area').classList.toggle('ai', ai.on); $('#examples').hidden = !ai.on;
+  $('#ask-title').textContent = ai.on ? 'Or ask AI' : 'Or search by name'; $('#ask-go .sr').textContent = ai.on ? 'Ask' : 'Search';
+  $('#ask').placeholder = ai.on ? 'Tell me what you want to do' : 'Truman'; $('#ask-note').textContent = ai.on ? AI_NOTICE : ''; $('#demo').hidden = !ai.demo;
 }
 
 // ---------- Shortlist ----------

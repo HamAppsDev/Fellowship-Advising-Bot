@@ -45,6 +45,20 @@ test('a question about a class year shows the complete list for that year', asyn
   assert.match(await askQ(page, 'List all the awards'), /The list is below/); assert.deepEqual(page.problems, []);
 });
 
+const SCIENCE = { status: 200, body: { kind: 'goal', award_ids: ['goldwater', 'isrf', 'nsf-grfp'], topics: [] } };
+const noAxe = async page => { const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa', 'best-practice']).analyze(); assert.deepEqual(violations.map(v => `${v.id} ${v.nodes[0].html.slice(0, 140)}`), []); };
+test('a goal gets a recommendation: the best match and why, what to do later, and what is out of reach and why', async () => {
+  const page = await open({ width: 390, height: 800 }); assert.equal(await page.locator('#ask-title').innerText(), 'Or ask AI'); assert.equal(await page.locator('#ask-label .spark').isVisible(), true);
+  broken = SCIENCE; await tap(page, 'I want to do black hole research'); assert.match(await settled(page), /3 awards could suit that/); await noAxe(page);
+  await tap(page, 'See which ones I can get'); assert.match(await page.locator('#stage').innerText(), /best match for “I want to do black hole research”/); await tap(page, 'Junior'); await tap(page, 'Yes');
+  const text = await page.locator('#answer-body').innerText();
+  assert.match(text, /Start here\s+Best match for you\s+International Summer Research[\s\S]*Open to sophomores and juniors\. You'll be a junior[\s\S]*Good for later\s+NSF Graduate[\s\S]*You'd be a senior next year[\s\S]*Strong match, but you can't apply\s+Goldwater[\s\S]*you'd be a senior then/);
+  await noAxe(page); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.selectOption('#citizen', 'other'); assert.match((await page.locator('#answer-body').innerText()).split("can't apply")[1], /NSF Graduate[\s\S]*Not open to/); // the recommendation follows the sentence
+  broken = null; assert.deepEqual(page.posts.map(r => r.postDataJSON()), [{ task: 'ask', text: 'I want to do black hole research' }], 'one question, with no year or citizenship in it'); assert.deepEqual(page.problems, []);
+  await tap(page, 'Start over'); assert.equal(await page.locator('#answer').isVisible(), false);
+});
+
 test('typing only an award name never uses the AI', async () => {
   const page = await open(); await page.fill('#ask', 'udall'); await page.keyboard.press('Enter'); await page.waitForSelector('#panel[open]'); assert.equal(page.posts.length, 0); assert.deepEqual(page.problems, []);
 });

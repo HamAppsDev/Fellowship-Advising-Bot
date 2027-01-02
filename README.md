@@ -54,7 +54,7 @@ Each question is answered on its own, so students should name the award each tim
 
 ## How the AI help works
 
-A student can ask a question such as "When is the Goldwater due?" The AI only picks which awards and which stored facts fit. Our code then shows those facts from the award data, so the AI never writes a date, a rule or an essay. Questions that ask for a list, such as "What is there for sophomores?", set the year on the page and show the full matching list, because a few awards picked by the AI could look like the full list.
+A student can ask a question such as "When is the Goldwater due?" The AI only picks which awards and which stored facts fit. Our code then shows those facts from the award data, so the AI never writes a date, a rule or an essay. A goal such as "I want to do black hole research" gets a recommendation: the AI picks awards on that subject, then the browser sorts them into what to apply for now, what suits later and what is out of reach, with the reason for each. Questions that ask for a list, such as "What is there for sophomores?", set the year on the page and show the full matching list, because a few awards picked by the AI could look like the full list.
 
 - **Model:** gpt-oss-120b, an open-weight OpenAI model, run by Amazon Bedrock in Ohio (`us-east-2`).
 - **Privacy:** personal details such as emails and GPAs are removed first. The AI turns itself off unless Amazon's data retention setting is "none".

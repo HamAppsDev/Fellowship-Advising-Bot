@@ -53,6 +53,16 @@ test('a list question goes to the filters, never to a few awards that look like 
   assert.equal(wantsList('What is the Watson Fellowship?', []), false);
 });
 
+test('a goal brings back awards to look at, even if the model files it under another kind', async () => {
+  const pick = (kind, topics = []) => setup({ kind, award_ids: ['goldwater'], topics }), want = { kind: 'goal', award_ids: ['goldwater'], topics: [] };
+  for (const k of ['goal', 'off_topic', 'no_such_award', 'browse', 'not_in_data']) assert.deepEqual((await pick(k).send(ask('I want to do black hole research'))).body, want, k);
+  assert.deepEqual((await pick('answer', ['description']).send(ask("I'm interested in whales"))).body, want);
+  assert.equal((await pick('answer', ['deadline']).send(ask('I want to know when the Goldwater is due'))).body.kind, 'answer'); assert.equal((await pick('essay').send(ask('I want you to write my essay'))).body.kind, 'essay');
+  assert.deepEqual((await pick('browse').send(ask('im interested in blackhole research'))).body, want); assert.deepEqual((await setup({ kind: 'browse', award_ids: [], topics: [] }).send(ask('im interested in blackhole research'))).body, { kind: 'goal', award_ids: [], topics: [] });
+  assert.equal((await setup({ kind: 'goal', award_ids: awards.map(x => x.id), topics: [] }).send(ask('I want to study'))).body.award_ids.length, 8);
+  assert.deepEqual((await setup({ kind: 'off_topic', award_ids: [], topics: [] }).send(ask('I want a pizza'))).body.kind, 'off_topic');
+});
+
 test('the prompt has public award data and no dates', () => {
   const p = askPrompt('hi', awards); for (const a of awards) assert.ok(p.system.includes(a.id));
   assert.doesNotMatch(p.system, /202[67]-\d\d|\d+\/\d+\/\d\d/); assert.match(goalsPrompt('hi').system, /untrusted/);

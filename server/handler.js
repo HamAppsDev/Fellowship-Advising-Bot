@@ -14,7 +14,10 @@ const TAGS = Object.keys(TAG_LABEL);
 const LIST = /\b(what|which|any|all|every|list|show|find|other|more)\b.*\b(fellowships|scholarships|awards|grants|programs|opportunities|everything)\b|\beverything\b/i;
 const COMMON = new Set('fellowship fellowships scholarship scholarships award awards grant grants program programs opportunities student students international national foundation fund graduate undergraduate research study science education public service summer society american united states annual college year special prize with from that this what which have'.split(' '));
 const words = s => s.toLowerCase().match(/[a-z]{3,}/g) || [];
-export const wantsList = (text, picked) => LIST.test(text) && !picked.some(a => [...words(a.name), ...words(a.id)].some(w => !COMMON.has(w) && !['the', 'for', 'and'].includes(w) && words(text).includes(w)));
+const names = (text, picked) => picked.some(a => [...words(a.name), ...words(a.id)].some(w => !COMMON.has(w) && !['the', 'for', 'and'].includes(w) && words(text).includes(w)));
+export const wantsList = (text, picked) => LIST.test(text) && !names(text, picked);
+// "I want to study whales" is a goal even when the model files its picks under another kind.
+const GOAL = /^\s*(i\s+(want|would|like|love|hope|plan|am)\b|i\s?['’]?(m|d)\b|interested in\b|looking (for|to)\b)/i;
 
 export function createHandler({ enabled, demo = false, model, prices, gate, limits, awards }) {
   const ids = awards.map(a => a.id);
@@ -44,12 +47,15 @@ export function createHandler({ enabled, demo = false, model, prices, gate, limi
       // The model sometimes puts a topic, such as "deadline", where the kind goes. That means "answer with this topic".
       if (TOPICS.includes(form.kind)) { form.topics = [form.kind, ...(Array.isArray(form.topics) ? form.topics : [])]; form.kind = 'answer'; }
       if (!KINDS.includes(form.kind)) return reply(502, { error: 'failed' });
-      const award_ids = knownOnly(form.award_ids, ids).slice(0, 5), topics = knownOnly(form.topics, TOPICS);
-      let kind = form.kind;
+      const all_ids = knownOnly(form.award_ids, ids).slice(0, 8), topics = knownOnly(form.topics, TOPICS);
+      let kind = form.kind, award_ids = all_ids.slice(0, 5);
+      if (kind === 'browse' && !award_ids.length && GOAL.test(text) && !LIST.test(text)) kind = 'goal';
       if (['answer', 'not_in_data', 'no_such_award'].includes(kind) && wantsList(text, awards.filter(a => award_ids.includes(a.id)))) kind = 'browse';
+      if (GOAL.test(text) && award_ids.length && !names(text, awards.filter(a => award_ids.includes(a.id))) && (['not_in_data', 'no_such_award', 'browse', 'off_topic'].includes(kind) || kind === 'answer' && topics.every(t => t === 'description'))) kind = 'goal';
+      if (kind === 'goal') award_ids = all_ids;
       if (kind === 'answer' && !award_ids.length && !topics.includes('nomination')) kind = 'no_such_award';
       if (kind === 'answer' && !topics.length) kind = 'not_in_data';
-      return reply(200, { kind, award_ids: ['answer', 'eligibility', 'not_in_data'].includes(kind) ? award_ids : [], topics: ['answer', 'eligibility'].includes(kind) ? topics : [] });
+      return reply(200, { kind, award_ids: ['answer', 'eligibility', 'not_in_data', 'goal'].includes(kind) ? award_ids : [], topics: ['answer', 'eligibility'].includes(kind) ? topics : [] });
     } catch { return reply(502, { error: 'failed' }); }
   };
 }

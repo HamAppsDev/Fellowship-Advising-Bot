@@ -19,8 +19,11 @@
   <div id="app" tabindex="-1" hidden>
     <div id="stage"></div>
     <div id="ask-area">
-      <form id="ask-form" autocomplete="off"><label id="ask-label" for="ask"></label><div class="ask-row"><input id="ask" type="text" aria-describedby="ask-note"><button type="submit" id="ask-go" class="primary"></button></div></form>
+      <form id="ask-form" autocomplete="off"><svg width="0" height="0" class="defs" aria-hidden="true"><defs><linearGradient id="glow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset=".55" stop-color="#7c3aed"/><stop offset="1" stop-color="#be185d"/></linearGradient></defs></svg>
+        <label id="ask-label" for="ask"><svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#glow)" d="M10 3c.8 5.2 2.8 7.2 8 8-5.2.8-7.2 2.8-8 8-.8-5.2-2.8-7.2-8-8 5.2-.8 7.2-2.8 8-8Zm9 12c.35 2.3 1.2 3.15 3.5 3.5-2.3.35-3.15 1.2-3.5 3.5-.35-2.3-1.2-3.15-3.5-3.5 2.3-.35 3.15-1.2 3.5-3.5Z"/></svg><span id="ask-title"></span></label>
+        <div class="ask-row"><input id="ask" type="text" aria-describedby="ask-note"><button type="submit" id="ask-go"><span class="sr"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></form>
       <ul id="hits" aria-label="Matching awards"></ul>
+      <div id="examples" role="group" aria-label="Example questions"><button type="button">I want to do black hole research</button><button type="button">When is the Truman due?</button><button type="button">What is there for sophomores?</button></div>
       <p id="demo" hidden>Demo mode: practice replies from simple keyword matching, not a real AI.</p>
       <div id="answer" hidden><div id="answer-body" role="status"></div><button type="button" id="answer-close" class="plain">Close answer</button></div>
       <p id="ask-note" class="small"></p>

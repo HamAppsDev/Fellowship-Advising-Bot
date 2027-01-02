@@ -60,7 +60,10 @@ const ASK = [
   ['list all the awards for seniors', 'browse', [], []],
   ['what can I apply for as a first-year', 'browse', [], []],
   ['Which scholarships do Rhodes and Marshall offer, and who can apply?', 'answer|eligibility', ['rhodes-us', 'marshall'], []],
-  ['I want to teach English in Korea, what is there?', 'answer', ['epik'], ['description']],
+  ['I want to teach English in Korea, what is there?', 'answer|goal', ['epik'], []],
+  // Added with goals. Not run yet.
+  ['I want to do black hole research', 'goal', ['goldwater', 'nsf-grfp'], []],
+  ['im interested in blackhole research', 'goal', ['goldwater', 'nsf-grfp'], []],
 ];
 // [goals text, tags it must include, other tags that are also fine]. Any other tag counts as a miss.
 const GOALS = [
