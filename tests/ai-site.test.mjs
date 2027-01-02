@@ -45,7 +45,7 @@ test('a search is one more filter: it overlaps with the others, and its switch r
   await page.selectOption('#goal', ''); const searched = await all(); assert.ok(searched.length > both.length); assert.deepEqual(both, filtered.filter(n => searched.includes(n)), 'only awards that pass both'); assert.ok(both.length > 0 && both.length < filtered.length);
   await page.locator('#ask').press('End'); await page.keyboard.type(' or'); assert.deepEqual(await all(), searched, 'typing the next search keeps this one on'); await page.selectOption('#goal', 'public-service');
   await toggle.click(); assert.equal(await ai.isVisible(), false); assert.equal(await page.locator('#ask').inputValue(), ''); assert.deepEqual(await all(), filtered, 'the other filters stay'); await tap(page, 'Clear filters'); assert.equal((await all()).length, 78);
-  await askQ(page, 'What is there for sophomores?'); await page.fill('#ask', ''); assert.equal(await ai.isVisible(), false); await page.fill('#ask', 'udall'); assert.equal(await page.locator('#ai-kind').innerText(), 'Search'); await page.reload(); await page.waitForSelector('.row'); assert.equal(await ai.isVisible(), false); assert.equal((await all()).length, 78);
+  await askQ(page, 'What is there for sophomores?'); await page.fill('#ask', ''); assert.equal(await ai.isVisible(), false); await page.fill('#ask', 'udall'); await page.keyboard.press('Enter'); assert.equal(await page.locator('#ai-kind').innerText(), 'Search'); await page.reload(); await page.waitForSelector('.row'); assert.equal(await ai.isVisible(), false); assert.equal((await all()).length, 78);
   assert.match(await askQ(page, 'List all the awards'), /covers every award/); assert.deepEqual(page.problems, []);
 });
 
@@ -57,8 +57,12 @@ test('a goal brings its results into view on a phone, and no filter is ever sent
   broken = null; assert.deepEqual(page.posts.map(r => r.postDataJSON()), [{ task: 'ask', text: 'I want to do black hole research' }]); assert.deepEqual(page.problems, []);
 });
 
-test('typing only an award name never uses the AI', async () => {
-  const page = await open(); await page.fill('#ask', 'udall'); await page.keyboard.press('Enter'); assert.deepEqual(await names(page), ['Udall Scholarship']); assert.equal(page.posts.length, 0); assert.deepEqual(page.problems, []);
+test('names are suggested while typing, and a name never uses the AI', async () => {
+  const page = await open(), box = page.locator('#ask'), options = page.locator('#names li'); await box.pressSequentially('rho'); assert.deepEqual(await options.allInnerTexts(), ['Rhodes Scholarship', 'Rhodes Scholarships for Non-U.S. Citizens', 'Mandela Rhodes Scholarships']); assert.equal((await names(page)).length, 78, 'the list waits'); await noAxe(page);
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); assert.equal(await box.getAttribute('aria-activedescendant'), 'name-1'); await page.keyboard.press('Enter'); assert.deepEqual(await names(page), ['Rhodes Scholarships for Non-U.S. Citizens']); assert.equal(await box.inputValue(), 'Rhodes Scholarships for Non-U.S. Citizens'); assert.equal(await options.count(), 0);
+  await box.fill('gold'); await options.first().click(); assert.deepEqual(await names(page), ['Goldwater Scholarship']); assert.equal(await page.locator('#ai-kind').innerText(), 'Search');
+  await box.fill('truman scholarship'); await page.keyboard.press('Enter'); assert.deepEqual(await names(page), ['Truman Scholarship']); await box.fill('wat'); await page.keyboard.press('Escape'); assert.equal(await options.count(), 0); await box.fill('wat'); await page.locator('#year').focus(); assert.equal(await options.count(), 0);
+  assert.equal(page.posts.length, 0); await askQ(page, 'something similar to goldwater'); assert.equal(page.posts.length, 1); assert.deepEqual(page.problems, []);
 });
 
 test('the Privacy page explains the AI when it is on', async () => {

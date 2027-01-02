@@ -32,7 +32,7 @@ test('choices never leave the page or get saved', async () => {
   await openAward(page, 'international summer'); await page.locator('.jump a').last().click(); await page.goBack(); await row(page, 'International Summer').locator('.save').click(); await openSaved(page); await page.goBack(); await page.waitForSelector('#app:not([hidden])'); await page.fill('#ask', 'peace'); await page.waitForTimeout(200);
   const seen = page.requests.filter(r => !r.url().startsWith('blob:'));
   assert.ok(seen.every(r => r.url().startsWith(base) && r.method() === 'GET' && !r.postData()), 'only our own files');
-  assert.deepEqual([...new Set(seen.map(r => new URL(r.url()).pathname + new URL(r.url()).search))].sort().filter(p => p !== '/icon.svg'), ['/', '/ai.js', '/app.js', '/commissioner.woff2', '/config.js', '/data.json', '/format.js', '/hamapps.png', '/match.js', '/redact.js', '/style.css']);
+  assert.deepEqual([...new Set(seen.map(r => new URL(r.url()).pathname + new URL(r.url()).search))].sort().filter(p => p !== '/icon.svg'), ['/', '/ai.js', '/app.js', '/commissioner.woff2', '/config.js', '/data.json', '/format.js', '/hamapps.png', '/match.js', '/names.js', '/redact.js', '/style.css']);
   assert.deepEqual(await page.evaluate(async () => [document.cookie, JSON.stringify(localStorage), sessionStorage.length, (await indexedDB.databases()).length, location.search, location.hash, JSON.stringify(history.state)]), ['', JSON.stringify({ 'saved-awards': '["isrf"]' }), 0, 0, '', '', 'null'], 'only the saved award is stored');
   await page.reload(); await page.waitForSelector('.row'); assert.match(await count(page), /^78 fellowships/); assert.equal(await page.locator('#year').inputValue(), ''); assert.equal(await page.locator('.chip').count(), 0); assert.equal(await savedCount(page), 1); assert.deepEqual(page.problems, []);
 });
@@ -68,10 +68,10 @@ test('Back steps through the pages, then returns to the same place in the list',
   await page.goBack(); await page.waitForSelector('#app:not([hidden])'); assert.ok(await page.evaluate(() => scrollY > 1000)); assert.match(await page.evaluate(() => document.activeElement.textContent), /Goldwater/); assert.deepEqual(page.problems, []);
 });
 
-test('typing part of a name filters the list right away, without any AI', async () => {
-  const page = await open(); await page.fill('#ask', 'fulbright'); assert.ok(await page.locator('.row').count() > 1); assert.ok((await page.locator('.row').allTextContents()).every(t => /fulbright/i.test(t)));
-  await page.fill('#ask', 'goldwater'); assert.match(await count(page), /^1 matching fellowship\./); assert.equal(await row(page, 'Goldwater').isVisible(), true, 'a match with a past deadline is not hidden in its menu'); await page.fill('#ask', ''); assert.equal(await page.locator('.past-list .row').first().isVisible(), false);
-  await page.fill('#ask', 'udall'); await row(page, 'Udall').locator('.open').click(); assert.equal(await page.evaluate(() => document.activeElement.id), 'page-title'); await page.goBack(); assert.match(await count(page), /^1 matching/); await tap(page, 'Clear filters'); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#ask').inputValue(), '');
+test('with the AI off, Enter finds names and topics', async () => {
+  const page = await open(); await page.fill('#ask', 'fulbright'); await page.keyboard.press('Enter'); assert.ok(await page.locator('.row').count() > 1); assert.ok((await page.locator('.row').allTextContents()).every(t => /fulbright/i.test(t)));
+  await page.fill('#ask', 'goldwater'); await page.keyboard.press('Enter'); assert.match(await count(page), /^1 matching fellowship\./); assert.equal(await row(page, 'Goldwater').isVisible(), true, 'a match with a past deadline is not hidden in its menu'); await page.fill('#ask', ''); assert.equal(await page.locator('.past-list .row').first().isVisible(), false);
+  await page.fill('#ask', 'udall'); await page.keyboard.press('Enter'); await row(page, 'Udall').locator('.open').click(); assert.equal(await page.evaluate(() => document.activeElement.id), 'page-title'); await page.goBack(); assert.match(await count(page), /^1 matching/); await tap(page, 'Clear filters'); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#ask').inputValue(), '');
   await page.fill('#ask', 'zzzz'); await page.keyboard.press('Enter'); assert.match(await page.locator('#search-note').innerText(), /No award matches/); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#ask-go').innerText(), 'Search'); assert.deepEqual(page.problems, []);
 });
 
@@ -159,7 +159,7 @@ for (const [name, viewport] of [['desktop', { width: 1200, height: 900 }], ['sma
       assert.deepEqual(violations.map(v => `${where}: ${v.id} ${v.nodes[0].html.slice(0, 150)}`), []);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} scrolls sideways`);
     };
-    await check('start'); await page.fill('#ask', 'fulbright'); await check('name matches'); await page.selectOption('#year', 'junior'); await pick(page, 'cit:us'); await check('filtered'); await page.fill('#ask', ''); await page.locator('.past-list summary').click(); await check('past deadlines');
+    await check('start'); await page.fill('#ask', 'fulbright'); await check('suggestions'); await page.keyboard.press('Enter'); await check('name matches'); await page.selectOption('#year', 'junior'); await pick(page, 'cit:us'); await check('filtered'); await page.fill('#ask', ''); await page.locator('.past-list summary').click(); await check('past deadlines');
     await openAward(page, 'udall'); await page.evaluate(() => document.querySelectorAll('#page details').forEach(d => { d.open = true; })); await check('award'); await page.goBack(); await save(page, 'Udall', 'Udall Scholarship');
     await page.waitForTimeout(250); await openSaved(page); await check('saved awards');
     for (const name of ['Terms', 'Privacy']) { await page.locator('footer').getByRole('link', { name }).click(); await page.waitForFunction(n => document.querySelector('#page-title').textContent === n, name); await check(name); }

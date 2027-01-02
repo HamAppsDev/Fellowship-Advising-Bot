@@ -6,6 +6,7 @@
 // unless the AI help is switched on. ai.js then sends the text typed in the search box, and nothing else.
 import { matchAll, evaluate, emptyProfile, gradYearOptions, classesAt, byDeadline, deadlineMoment, join, classText, citizenshipText, gpaText, fieldText, CLASS_LABEL, TAG_LABEL, GPA_LABEL } from './match.js';
 import { longDate, plainDate, datePieces, DEADLINE_LABEL, NOMINATION, looseDates, fixedDates, fromOfficial, howToApply, goodLink, isEarlyStep, calendarEvents, makeIcs, shortlistText } from './format.js';
+import { suggest, named } from './names.js';
 import { HAS_AI, aiStatus, askAi, knownOnly, MAX_TEXT, TOPICS } from './ai.js';
 
 const LIST_PAGE = 'https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards';
@@ -245,7 +246,7 @@ function drawResults(announce) {
 let found = null, searched = null; // found: ids from the search, or null for every award. searched: what was typed, and whether the AI answered. Neither is saved
 const SENTENCE = /^(i|i['’]?m|i['’]?d|im|what|when|where|which|who|how|can|could|does|do|is|are|am|any|show|find|list|want|looking|something)\b/i;
 const note = (...t) => { $('#search-note').hidden = !t.length; $('#search-note').replaceChildren(...t); };
-// Part of a name or a topic filters the list as it is typed, in the browser.
+// When the AI is off, Enter also finds part of a name or a topic.
 function byName(q) {
   const words = q.toLowerCase().split(/[^a-z0-9.'-]+/).filter(Boolean); if (q.length < 3 || !words.length || words.length > 4 || q.includes('?') || SENTENCE.test(q)) return [];
   const has = text => { const t = ` ${text.toLowerCase().replace(/[^a-z0-9.'-]+/g, ' ')}`; return words.every(w => t.includes(` ${w}`)); }, named = data.awards.filter(a => has(a.name));
@@ -260,15 +261,15 @@ const REPLY = {
 };
 let clearSearch = () => {};
 function setUpAsk() {
-  const box = $('#ask'), busy = on => document.body.classList.toggle('busy', on); let turn = 0; // only the newest search may change the page
-  const stop = () => { turn++; busy(false); note(); };
+  const box = $('#ask'), menu = $('#names'), busy = on => document.body.classList.toggle('busy', on); let turn = 0, closeMenu = () => {}; // only the newest search may change the page
+  const stop = () => { turn++; busy(false); note(); closeMenu(); };
   // If the results are off screen, as on a phone, move to them.
   const keep = (ids, q, ai) => { found = ids.length ? new Set(ids) : null; searched = found && { q, ai }; };
   const show = (...search) => { keep(...search); refresh(true); const y = $('#cards').getBoundingClientRect().top; if (y < 0 || y > innerHeight - 140) $(found ? '#ai-filter' : '.count').scrollIntoView(); };
   clearSearch = () => { stop(); found = null; box.value = ''; refresh(true); };
   async function send() {
     const q = box.value.trim(); if (q.length < 3) { say('Type a name or what you want to do first.'); return box.focus(); }
-    stop(); const mine = turn, named = byName(q); if (named.length) return show(named.map(a => a.id), q, false);
+    stop(); const mine = turn, matches = named(data.awards, q); if (!matches.length && !ai.on) matches.push(...byName(q)); if (matches.length) return show(matches.map(a => a.id), q, false);
     if (!ai.on) { found = null; refresh(); return note('No award matches that. Try part of its name.'); }
     busy(true); say('Searching.'); const r = await askAi('ask', q); if (mine !== turn) return; busy(false);
     const ids = knownOnly(r.award_ids, data.awards.map(a => a.id)); show(ids, q, true);
@@ -277,8 +278,25 @@ function setUpAsk() {
     if (text.length) note(...text);
   }
   box.maxLength = MAX_TEXT;
-  // An AI search stays on while the next one is being typed. Emptying the box turns it off.
-  box.addEventListener('input', () => { stop(); const q = box.value.trim(), named = byName(q); if (named.length || !q || !searched?.ai) keep(named.map(a => a.id), q, false); refresh(); if (named.length) say(`${plural(named.length, 'award')} ${named.length === 1 ? 'matches' : 'match'}.`); else if (q.length > 2) note(ai.on ? 'Press Enter to search with AI.' : 'No award matches that. Try part of its name.'); });
+  // Names that fit are suggested while typing. Nothing else changes until the student picks one or presses Enter; emptying the box turns the search off.
+  let options = [], at = -1;
+  const mark = n => { at = n; [...menu.children].forEach((li, i) => li.setAttribute('aria-selected', i === n)); menu.children[n]?.scrollIntoView({ block: 'nearest' }); if (n < 0) box.removeAttribute('aria-activedescendant'); else box.setAttribute('aria-activedescendant', `name-${n}`); };
+  const choose = a => { stop(); box.value = a.name; show([a.id], a.name, false); };
+  const fill = list => {
+    options = list; menu.hidden = !list.length; box.setAttribute('aria-expanded', list.length > 0);
+    menu.replaceChildren(...list.map((a, i) => h('li', { id: `name-${i}`, role: 'option', onmousedown: e => e.preventDefault(), onclick: () => choose(a) }, a.name))); mark(-1);
+  };
+  closeMenu = () => fill([]);
+  box.addEventListener('input', () => {
+    stop(); const q = box.value.trim(); if (!q && found) { keep([]); refresh(); }
+    fill(suggest(data.awards, q)); if (options.length) say(`${plural(options.length, 'suggestion')}.`); else if (q.length > 2) note(ai.on ? 'Press Enter to search with AI.' : 'Press Enter to search.');
+  });
+  box.addEventListener('keydown', e => {
+    if (e.isComposing || !options.length) return;
+    if (e.key === 'ArrowDown') mark((at + 1) % options.length); else if (e.key === 'ArrowUp') mark(at < 1 ? options.length - 1 : at - 1); else if (e.key === 'Escape') closeMenu(); else if (e.key === 'Enter' && at >= 0) choose(options[at]); else return;
+    e.preventDefault();
+  });
+  box.addEventListener('blur', () => closeMenu());
   document.querySelectorAll('#examples button').forEach(b => b.addEventListener('click', () => { box.value = b.textContent; box.focus({ preventScroll: true }); send(); }));
   $('#ask-form').addEventListener('submit', e => { e.preventDefault(); send(); });
 }

@@ -52,7 +52,7 @@ Terms and Privacy have their own pages, linked at the bottom. Until the fellowsh
 
 The look uses Hamilton's blue and buff. Hamilton's own font, Mallory, is licensed to the college, so the site uses Commissioner, a free font (`site/commissioner-license.txt`).
 
-One box handles search and questions. Typing part of an award's name finds it in the browser, for free. Only other searches go to the AI, which reads every award and returns up to 60. The AI never sees the filters. Its picks are one more filter on the page, and are forgotten when it is switched off.
+One box handles search and questions. Award names are suggested as a student types. Picking one, or typing a name and pressing Enter, finds it in the browser, for free (`site/names.js`). Anything else goes to the AI, which reads every award and returns up to 60. The AI never sees the filters. Its picks are one more filter on the page, and are forgotten when it is switched off.
 
 Each search starts fresh. If the AI is off, everything else still works.
 
