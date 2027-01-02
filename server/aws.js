@@ -13,8 +13,9 @@ class Sha256 { constructor(key) { this.hash = key ? createHmac('sha256', key) : 
 export function mantle({ credentials = defaultProvider(), send = fetch } = {}) {
   const signer = new SignatureV4({ service: 'bedrock-mantle', region: REGION, credentials, sha256: Sha256 });
   return async (method, path, { projectId, body } = {}) => {
+    // A search can take two requests, and the function has 20 seconds for both.
     const signed = await signer.sign({ method, protocol: 'https:', hostname: HOST, path, headers: { host: HOST, 'content-type': 'application/json', ...(projectId ? { 'openai-project': projectId } : {}) }, body: body && JSON.stringify(body) });
-    const r = await send(`https://${HOST}${path}`, { method, headers: signed.headers, body: signed.body, redirect: 'error', signal: AbortSignal.timeout(15000) });
+    const r = await send(`https://${HOST}${path}`, { method, headers: signed.headers, body: signed.body, redirect: 'error', signal: AbortSignal.timeout(9000) });
     // The reply's own error text could repeat what was typed, so only the status is kept.
     if (!r.ok) throw Object.assign(new Error('Bedrock refused the request'), { name: `Http${r.status}` });
     return r.json();

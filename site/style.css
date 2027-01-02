@@ -90,7 +90,4 @@ footer { border-top: 1px solid var(--line); margin-top: 3rem; padding: 1.8rem 0 
 /* On computers the home page is drawn at 80%, so the first results show without scrolling. The saved page matches it. Phones and award pages keep full size. */
 @media screen and (min-width: 52.01rem) { :root:has(#app:not([hidden]), .on-saved) { font-size: 80%; } #filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .field { font-size: .95rem; margin-top: .4rem; } .count { scroll-margin-top: 1rem; }
-/* Filters shown inside the AI box. They take the place of the examples, so the list barely moves. */
-.ask-row:has(#top-chips:not([hidden])) { flex-wrap: wrap; row-gap: 0; border-radius: 2.3rem; padding-bottom: .9rem; } .ask-row:has(#top-chips:not([hidden])) #ask { flex: 1 1 6rem; }
-#top-chips { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-size: .95rem; color: #c4c7c5; text-align: left; } #top-chips .chip { background: #3a4a7c; border-radius: 1rem; padding: .1rem .35rem .1rem .8rem; } #top-chips .chip:hover { background: #4b5d97; }
 .busy :is(#cards, .count) { opacity: .35; } @media (prefers-reduced-motion: no-preference) { .busy .spark { animation: think 1s ease-in-out infinite; } @keyframes think { 50% { transform: scale(1.25) rotate(90deg); } } }

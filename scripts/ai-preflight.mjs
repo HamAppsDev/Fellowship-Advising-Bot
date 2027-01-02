@@ -3,7 +3,8 @@
 // About 10 minutes later, run it with --usage to confirm Amazon counted the question. The spending limit relies on that.
 import { chooseModel, REGION, cost } from '../server/config.js';
 import { bedrockModel, readSettings, readUsage } from '../server/aws.js';
-import { askPrompt } from '../server/prompts.js';
+import { filterPrompt } from '../server/prompts.js';
+import { named } from '../server/narrow.js';
 import { siteData } from './site-data.mjs';
 
 export async function preflight({ read, model, awards, log = console.log }) {
@@ -16,8 +17,8 @@ export async function preflight({ read, model, awards, log = console.log }) {
   check(s.loggingOff, 'Model invocation logging is off in this Region', 'Logging would save student text. Do not switch the AI on. Ask who set this up before changing it.');
   if (!ok) { log('Stopped before contacting the model.'); return false; }
   try {
-    const r = await model(askPrompt('What is the Watson Fellowship?', awards));
-    check(true, 'The model accepted a request under "none"'); check(r.form?.award_ids?.includes('watson'), 'The reply has the expected form and award', 'The model works, but its reply was wrong. Do not launch before the accuracy check.');
+    const r = await model(filterPrompt('What is the Watson Fellowship?'));
+    check(true, 'The model accepted a request under "none"'); check(named(awards, r.form?.award_names).some(a => a.id === 'watson'), 'The reply has the expected form and award', 'The model works, but its reply was wrong. Do not launch before the accuracy check.');
   } catch (e) { check(false, `The model accepted a request under "none" (${e.name})`, ['Http400', 'Http401', 'Http403'].includes(e.name) ? 'AWS refused it. The model may not work under "none", or may not be open to this account. Stop, and do not loosen the setting.' : 'Wait a minute and try again. If it keeps failing, check model access and permissions.'); }
   return ok;
 }

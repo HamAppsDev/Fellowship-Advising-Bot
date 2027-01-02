@@ -4,8 +4,7 @@ import { AI_ENDPOINT } from './config.js';
 import { redact } from './redact.js';
 export const HAS_AI = Boolean(AI_ENDPOINT);
 export const MAX_TEXT = 500;
-export const TOPICS = ['description', 'deadline', 'nomination', 'class_year', 'citizenship', 'gpa', 'field', 'requirements'];
-export const KINDS = ['answer', 'not_in_data', 'no_such_award', 'eligibility', 'chances', 'essay', 'browse', 'goal', 'off_topic'];
+export const KINDS = ['search', 'eligibility', 'chances', 'essay', 'nomination', 'off_topic'];
 
 const options = { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' };
 export async function aiStatus() {
