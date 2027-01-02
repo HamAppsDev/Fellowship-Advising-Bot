@@ -38,19 +38,22 @@ test('the search box is ready on arrival, and a question narrows the list to the
   assert.match(await askQ(page, 'Tell me about the Zanzibar Prize'), /found no match/); assert.equal((await names(page)).length, 78); assert.deepEqual(page.problems, []);
 });
 
-test('the search and the filters are used one at a time', async () => {
-  const page = await open(), year = () => page.locator('#year').inputValue(); await page.selectOption('#year', 'senior'); await page.selectOption('#elig', 'gpa:low'); await page.selectOption('#goal', 'research'); await page.selectOption('#process', 'yes');
-  await askQ(page, 'What is there for sophomores?'); assert.match(await count(page), /^\d\d matching fellowships, /); assert.ok(!(await names(page)).includes('Beinecke Memorial Scholarship')); assert.equal(await page.locator('.nofit').count(), 0);
-  for (const id of ['#year', '#elig', '#goal', '#process']) assert.equal(await page.locator(id).inputValue(), '', id); assert.equal(await page.locator('.chip').count(), 0); assert.equal(await page.locator('#examples').isVisible(), true);
-  await page.selectOption('#goal', 'teaching-abroad'); assert.equal(await page.locator('#ask').inputValue(), '', 'picking a filter ends the search'); assert.match(await count(page), /^5 fellowships/);
-  await page.fill('#ask', 'udall'); assert.deepEqual(await names(page), ['Udall Scholarship']); assert.equal(await page.locator('#goal').inputValue(), ''); assert.match(await askQ(page, 'List all the awards'), /Every award is listed/); assert.equal(await year(), ''); assert.deepEqual(page.problems, []);
+test('a search is one more filter: it overlaps with the others, and its switch removes it', async () => {
+  const page = await open(), ai = page.locator('#ai-filter'), toggle = page.getByRole('switch', { name: 'AI Search' }), all = async () => (await names(page)).sort(); assert.equal(await ai.isVisible(), false);
+  await page.selectOption('#goal', 'public-service'); const filtered = await all(); await askQ(page, 'What is there for sophomores?'); const both = await all();
+  assert.equal(await page.locator('#goal').inputValue(), 'public-service'); assert.equal(await page.locator('#ask').inputValue(), 'What is there for sophomores?'); assert.equal(await page.locator('#ai-text').innerText(), 'What is there for sophomores?'); assert.deepEqual(page.posts.map(r => r.postDataJSON()), [{ task: 'ask', text: 'What is there for sophomores?' }]);
+  await page.selectOption('#goal', ''); const searched = await all(); assert.ok(searched.length > both.length); assert.deepEqual(both, filtered.filter(n => searched.includes(n)), 'only awards that pass both'); assert.ok(both.length > 0 && both.length < filtered.length);
+  await page.locator('#ask').press('End'); await page.keyboard.type(' or'); assert.deepEqual(await all(), searched, 'typing the next search keeps this one on'); await page.selectOption('#goal', 'public-service');
+  await toggle.click(); assert.equal(await ai.isVisible(), false); assert.equal(await page.locator('#ask').inputValue(), ''); assert.deepEqual(await all(), filtered, 'the other filters stay'); await tap(page, 'Clear filters'); assert.equal((await all()).length, 78);
+  await askQ(page, 'What is there for sophomores?'); await page.fill('#ask', ''); assert.equal(await ai.isVisible(), false); await page.fill('#ask', 'udall'); assert.equal(await page.locator('#ai-kind').innerText(), 'Search'); await page.reload(); await page.waitForSelector('.row'); assert.equal(await ai.isVisible(), false); assert.equal((await all()).length, 78);
+  assert.match(await askQ(page, 'List all the awards'), /covers every award/); assert.deepEqual(page.problems, []);
 });
 
 const SCIENCE = { status: 200, body: { kind: 'goal', award_ids: ['goldwater', 'isrf', 'nsf-grfp'], topics: [] } };
 const noAxe = async page => { const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa', 'best-practice']).analyze(); assert.deepEqual(violations.map(v => `${v.id} ${v.nodes[0].html.slice(0, 140)}`), []); };
 test('a goal brings its results into view on a phone, and no filter is ever sent', async () => {
-  const page = await open({ width: 390, height: 800 }); broken = SCIENCE; await page.selectOption('#year', 'junior'); await page.selectOption('#goal', 'undergraduate-support'); await tap(page, 'I want to do black hole research'); await page.waitForFunction(() => /^3 matching/.test(document.querySelector('#count-line').textContent)); assert.ok((await page.locator('.row').first().boundingBox()).y < 400); await noAxe(page);
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await tap(page, 'Clear search'); assert.equal((await names(page)).length, 78);
+  const page = await open({ width: 390, height: 800 }); broken = SCIENCE; await page.selectOption('#year', 'junior'); await page.selectOption('#goal', 'undergraduate-support'); await tap(page, 'I want to do black hole research'); await page.waitForSelector('#ai-filter:not([hidden])'); assert.ok((await page.locator('#ai-filter').boundingBox()).y < 200); assert.match(await page.locator('.nofit').innerText(), /Goldwater/); await noAxe(page);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await tap(page, 'Clear filters'); assert.equal((await names(page)).length, 78);
   broken = null; assert.deepEqual(page.posts.map(r => r.postDataJSON()), [{ task: 'ask', text: 'I want to do black hole research' }]); assert.deepEqual(page.problems, []);
 });
 

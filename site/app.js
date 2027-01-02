@@ -191,13 +191,13 @@ const YEAR = {
 const CITIZEN = { us: 'U.S. citizen', pr: 'U.S. permanent resident', other: 'Citizen of another country' };
 
 // ---------- Filters ----------
-// The filters and the search are used one at a time. Picking a filter ends the search, and searching clears the filters,
-// so the list always shows exactly what one of them found. Filters are never sent to the AI.
+// A search becomes one more filter. All of them overlap, so an award shows only if it passes every one.
+// The AI never learns what the other filters are set to.
 const resetFilters = () => { profile = emptyProfile(); process = ''; };
 let process = '';
 const refresh = announce => { drawFilters(); drawResults(announce); };
 function drawFilters() {
-  const changed = () => clearSearch(), year = YEAR.get(), purpose = PURPOSE.get(), group = (label, list) => list.length ? h('optgroup', { label }, list.map(([v, t]) => h('option', { value: v }, t))) : null;
+  const changed = () => refresh(true), year = YEAR.get(), purpose = PURPOSE.get(), group = (label, list) => list.length ? h('optgroup', { label }, list.map(([v, t]) => h('option', { value: v }, t))) : null;
   const chip = (to, [text, off]) => h('button', { type: 'button', class: 'chip', onclick: () => { off(); changed(); $(to).focus({ preventScroll: true }); } }, text, h('span', { class: 'sr' }, ', remove filter'), h('span', { class: 'x', 'aria-hidden': 'true' }, '×'));
   const eligibility = [...profile.citizenship.map(k => [CITIZEN[k], () => { profile.citizenship = profile.citizenship.filter(x => x !== k); }]), ...(profile.gpa ? [[`GPA ${GPA_LABEL[profile.gpa]}`, () => { profile.gpa = null; }]] : [])];
   $('#chips').replaceChildren(...eligibility.map(x => chip('#elig', x)));
@@ -206,7 +206,9 @@ function drawFilters() {
   $('#elig').onchange = e => { const [kind, v] = e.target.value.split(/:(.*)/); ({ cit: () => { profile.citizenship = Object.keys(CITIZEN).filter(k => k === v || profile.citizenship.includes(k)); }, gpa: () => { profile.gpa = v; } })[kind]?.(); changed(); };
   const fill = (id, list, value, set) => { const s = $(id); s.replaceChildren(...[['', '- Any -'], ...list].map(([v, t]) => h('option', { value: v, selected: v === value }, t))); s.onchange = e => { set(e.target.value); changed(); }; };
   fill('#year', YEAR.options, year, YEAR.set); fill('#goal', PURPOSE.options, purpose, PURPOSE.set); fill('#process', Object.entries(NOMINATION), process, v => { process = v; });
-  $('#clear').textContent = found ? 'Clear search' : 'Clear filters';
+  $('#ai-filter').hidden = !found;
+  if (found) { $('#ai-kind').textContent = searched.ai ? 'AI Search' : 'Search'; $('#ai-text').textContent = $('#ai-text').title = searched.q; }
+  $('#ai-off').onclick = () => { clearSearch(); $('#year').focus({ preventScroll: true }); };
   $('#clear').hidden = !(year || purpose || process || eligibility.length || found);
   $('#clear').onclick = () => { resetFilters(); clearSearch(); $('#ask').focus({ preventScroll: true }); };
 }
@@ -240,7 +242,7 @@ function drawResults(announce) {
 
 // ---------- Search ----------
 // The AI only narrows the list below. It picks awards; every fact shown, and who each award might fit, comes from the award data and the matching rules.
-let found = null; // ids from the search, or null for every award
+let found = null, searched = null; // found: ids from the search, or null for every award. searched: what was typed, and whether the AI answered. Neither is saved
 const SENTENCE = /^(i|i['’]?m|i['’]?d|im|what|when|where|which|who|how|can|could|does|do|is|are|am|any|show|find|list|want|looking|something)\b/i;
 const note = (...t) => { $('#search-note').hidden = !t.length; $('#search-note').replaceChildren(...t); };
 // Part of a name or a topic filters the list as it is typed, in the browser.
@@ -261,20 +263,22 @@ function setUpAsk() {
   const box = $('#ask'), busy = on => document.body.classList.toggle('busy', on); let turn = 0; // only the newest search may change the page
   const stop = () => { turn++; busy(false); note(); };
   // If the results are off screen, as on a phone, move to them.
-  const show = (ids, failed) => { if (!failed) resetFilters(); found = ids.length ? new Set(ids) : null; refresh(true); const y = $('#cards').getBoundingClientRect().top; if (y < 0 || y > innerHeight - 140) $('.count').scrollIntoView(); };
+  const keep = (ids, q, ai) => { found = ids.length ? new Set(ids) : null; searched = found && { q, ai }; };
+  const show = (...search) => { keep(...search); refresh(true); const y = $('#cards').getBoundingClientRect().top; if (y < 0 || y > innerHeight - 140) $(found ? '#ai-filter' : '.count').scrollIntoView(); };
   clearSearch = () => { stop(); found = null; box.value = ''; refresh(true); };
   async function send() {
     const q = box.value.trim(); if (q.length < 3) { say('Type a name or what you want to do first.'); return box.focus(); }
-    stop(); const mine = turn, named = byName(q); if (named.length) return show(named.map(a => a.id));
+    stop(); const mine = turn, named = byName(q); if (named.length) return show(named.map(a => a.id), q, false);
     if (!ai.on) { found = null; refresh(); return note('No award matches that. Try part of its name.'); }
     busy(true); say('Searching.'); const r = await askAi('ask', q); if (mine !== turn) return; busy(false);
-    const ids = knownOnly(r.award_ids, data.awards.map(a => a.id)); show(ids, r.error);
-    const topics = knownOnly(r.topics, TOPICS), text = r.error ? [AI_ERROR[r.error]] : REPLY[r.kind] ? REPLY[r.kind]() : ids.length ? [] : r.kind === 'answer' && topics.includes('nomination') ? [NOMINATION_MEANS] : [r.kind === 'browse' ? 'Every award is listed below.' : 'The AI found no match, so every award is listed. Try other words.'];
+    const ids = knownOnly(r.award_ids, data.awards.map(a => a.id)); show(ids, q, true);
+    const topics = knownOnly(r.topics, TOPICS), text = r.error ? [AI_ERROR[r.error]] : REPLY[r.kind] ? REPLY[r.kind]() : ids.length ? [] : r.kind === 'answer' && topics.includes('nomination') ? [NOMINATION_MEANS] : [r.kind === 'browse' ? 'That covers every award, so the search isn\'t narrowing the list.' : 'The AI found no match, so the search isn\'t narrowing the list. Try other words.'];
     if (r.removed?.length) text.push(` Before sending, we removed what looked like: ${join(r.removed)}.`);
     if (text.length) note(...text);
   }
   box.maxLength = MAX_TEXT;
-  box.addEventListener('input', () => { stop(); const q = box.value.trim(), named = byName(q); if (named.length) resetFilters(); found = named.length ? new Set(named.map(a => a.id)) : null; refresh(); if (named.length) say(`${plural(named.length, 'award')} ${named.length === 1 ? 'matches' : 'match'}.`); else if (q.length > 2) note(ai.on ? 'Press Enter to search with AI.' : 'No award matches that. Try part of its name.'); });
+  // An AI search stays on while the next one is being typed. Emptying the box turns it off.
+  box.addEventListener('input', () => { stop(); const q = box.value.trim(), named = byName(q); if (named.length || !q || !searched?.ai) keep(named.map(a => a.id), q, false); refresh(); if (named.length) say(`${plural(named.length, 'award')} ${named.length === 1 ? 'matches' : 'match'}.`); else if (q.length > 2) note(ai.on ? 'Press Enter to search with AI.' : 'No award matches that. Try part of its name.'); });
   document.querySelectorAll('#examples button').forEach(b => b.addEventListener('click', () => { box.value = b.textContent; box.focus({ preventScroll: true }); send(); }));
   $('#ask-form').addEventListener('submit', e => { e.preventDefault(); send(); });
 }

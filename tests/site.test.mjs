@@ -71,7 +71,7 @@ test('Back steps through the pages, then returns to the same place in the list',
 test('typing part of a name filters the list right away, without any AI', async () => {
   const page = await open(); await page.fill('#ask', 'fulbright'); assert.ok(await page.locator('.row').count() > 1); assert.ok((await page.locator('.row').allTextContents()).every(t => /fulbright/i.test(t)));
   await page.fill('#ask', 'goldwater'); assert.match(await count(page), /^1 matching fellowship\./); assert.equal(await row(page, 'Goldwater').isVisible(), true, 'a match with a past deadline is not hidden in its menu'); await page.fill('#ask', ''); assert.equal(await page.locator('.past-list .row').first().isVisible(), false);
-  await page.fill('#ask', 'udall'); await row(page, 'Udall').locator('.open').click(); assert.equal(await page.evaluate(() => document.activeElement.id), 'page-title'); await page.goBack(); assert.match(await count(page), /^1 matching/); await tap(page, 'Clear search'); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#ask').inputValue(), '');
+  await page.fill('#ask', 'udall'); await row(page, 'Udall').locator('.open').click(); assert.equal(await page.evaluate(() => document.activeElement.id), 'page-title'); await page.goBack(); assert.match(await count(page), /^1 matching/); await tap(page, 'Clear filters'); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#ask').inputValue(), '');
   await page.fill('#ask', 'zzzz'); await page.keyboard.press('Enter'); assert.match(await page.locator('#search-note').innerText(), /No award matches/); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#ask-go').innerText(), 'Search'); assert.deepEqual(page.problems, []);
 });
 
