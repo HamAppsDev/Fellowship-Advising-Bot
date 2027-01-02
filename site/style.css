@@ -87,7 +87,7 @@ footer { border-top: 1px solid var(--line); margin-top: 3rem; padding: 1.8rem 0 
 @media print { .jump { display: none; } .band { background: none; color: var(--ink); padding-block: 0 1rem; } body { background: #fff; font-size: 10.5pt; } .noprint, .back, .save, #account, #toast, #top, .on-saved footer, .on-saved .verdict { display: none !important; } .row { break-inside: avoid; } }
 
 /* On computers every page is drawn at 80%, so the first results show without scrolling. Phones keep full size. */
-@media screen and (min-width: 52.01rem) { :root { font-size: 80%; } #filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media screen and (min-width: 52.01rem) { :root { font-size: 80%; } .brand a { font-size: 1.4375rem; } #filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media screen and (min-width: 52.01rem) { #filters:has(#ai-filter:not([hidden])) { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.25fr); } }
 /* The search, shown as one more filter with an on/off switch. */
 #ai-filter { scroll-margin-top: 1rem; } #filters > #ai-filter.on { background: #e6ecf8; box-shadow: inset 0 3px var(--navy); } .ai-head { display: flex; align-items: center; gap: .4rem; font-weight: 700; margin-bottom: .4rem; } .on .ai-head { color: var(--navy); } .ai-head svg { width: 1.2rem; height: 1.2rem; flex: none; }
