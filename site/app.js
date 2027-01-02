@@ -196,7 +196,7 @@ const CITIZEN = { us: 'U.S. citizen', pr: 'U.S. permanent resident', other: 'Cit
 // The AI never learns what the other filters are set to.
 const resetFilters = () => { profile = emptyProfile(); process = ''; };
 let process = '';
-const refresh = announce => { drawFilters(); drawResults(announce); };
+const refresh = announce => { found = nameSearch?.ids || (aiSearch?.on ? aiSearch.ids : null); drawFilters(); drawResults(announce); };
 function drawFilters() {
   const changed = () => refresh(true), year = YEAR.get(), purpose = PURPOSE.get(), group = (label, list) => list.length ? h('optgroup', { label }, list.map(([v, t]) => h('option', { value: v }, t))) : null;
   const chip = (to, [text, off]) => h('button', { type: 'button', class: 'chip', onclick: () => { off(); changed(); $(to).focus({ preventScroll: true }); } }, text, h('span', { class: 'sr' }, ', remove filter'), h('span', { class: 'x', 'aria-hidden': 'true' }, '×'));
@@ -207,9 +207,13 @@ function drawFilters() {
   $('#elig').onchange = e => { const [kind, v] = e.target.value.split(/:(.*)/); ({ cit: () => { profile.citizenship = Object.keys(CITIZEN).filter(k => k === v || profile.citizenship.includes(k)); }, gpa: () => { profile.gpa = v; } })[kind]?.(); changed(); };
   const fill = (id, list, value, set) => { const s = $(id); s.replaceChildren(...[['', '- Any -'], ...list].map(([v, t]) => h('option', { value: v, selected: v === value }, t))); s.onchange = e => { set(e.target.value); changed(); }; };
   fill('#year', YEAR.options, year, YEAR.set); fill('#goal', PURPOSE.options, purpose, PURPOSE.set); fill('#process', Object.entries(NOMINATION), process, v => { process = v; });
-  $('#ai-filter').hidden = !found;
-  if (found) { $('#ai-kind').textContent = searched.ai ? 'AI Search' : 'Search'; $('#ai-text').textContent = $('#ai-text').title = searched.q; }
-  $('#ai-off').onclick = () => { clearSearch(); $('#year').focus({ preventScroll: true }); };
+  // The AI search filter is always there and keeps the last prompt. The switch only turns it on and off.
+  const on = Boolean(aiSearch?.on);
+  $('#ai-filter').hidden = !ai.on && !aiSearch; $('#ai-filter').classList.toggle('on', on);
+  $('#ai-text').textContent = aiSearch?.q || 'Ask the AI above to use this'; $('#ai-text').title = aiSearch?.q || '';
+  $('#ai-off').disabled = !aiSearch; $('#ai-off').setAttribute('aria-checked', on);
+  $('#ai-off').onclick = () => { aiSearch.on = !on; if (aiSearch.on) nameSearch = null; if (aiSearch.on) $('#ask').value = aiSearch.q; note(); changed(); };
+  $('#named').replaceChildren(...nameSearch ? [chip('#ask', [nameSearch.q, () => { nameSearch = null; $('#ask').value = ''; }])] : []);
   $('#clear').hidden = !(year || purpose || process || eligibility.length || found);
   $('#clear').onclick = () => { resetFilters(); clearSearch(); $('#ask').focus({ preventScroll: true }); };
 }
@@ -243,7 +247,9 @@ function drawResults(announce) {
 
 // ---------- Search ----------
 // The AI only narrows the list below. It picks awards; every fact shown, and who each award might fit, comes from the award data and the matching rules.
-let found = null, searched = null; // found: ids from the search, or null for every award. searched: what was typed, and whether the AI answered. Neither is saved
+// aiSearch: the last prompt, the awards the AI picked, and whether the filter is on. Only a new AI answer replaces it. nameSearch: a name that was
+// looked up; it turns the AI filter off while it shows. found: the ids to show, or null for every award. All are gone when the page closes.
+let aiSearch = null, nameSearch = null, found = null;
 const SENTENCE = /^(i|i['’]?m|i['’]?d|im|what|when|where|which|who|how|can|could|does|do|is|are|am|any|show|find|list|want|looking|something)\b/i;
 const note = (...t) => { $('#search-note').hidden = !t.length; $('#search-note').replaceChildren(...t); };
 // When the AI is off, Enter also finds part of a name or a topic.
@@ -264,13 +270,16 @@ function setUpAsk() {
   const box = $('#ask'), menu = $('#names'), busy = on => document.body.classList.toggle('busy', on); let turn = 0, closeMenu = () => {}; // only the newest search may change the page
   const stop = () => { turn++; busy(false); note(); closeMenu(); };
   // If the results are off screen, as on a phone, move to them.
-  const keep = (ids, q, ai) => { found = ids.length ? new Set(ids) : null; searched = found && { q, ai }; };
-  const show = (...search) => { keep(...search); refresh(true); const y = $('#cards').getBoundingClientRect().top; if (y < 0 || y > innerHeight - 140) $(found ? '#ai-filter' : '.count').scrollIntoView(); };
-  clearSearch = () => { stop(); found = null; box.value = ''; refresh(true); };
+  const show = (ids, q, byAi) => {
+    if (aiSearch) aiSearch.on = false; nameSearch = null;
+    if (ids.length && byAi) aiSearch = { q, ids: new Set(ids), on: true }; else if (ids.length) nameSearch = { q, ids: new Set(ids) };
+    refresh(true); const y = $('#cards').getBoundingClientRect().top; if (y < 0 || y > innerHeight - 140) $(aiSearch?.on ? '#ai-filter' : '.count').scrollIntoView();
+  };
+  clearSearch = () => { stop(); nameSearch = null; if (aiSearch) aiSearch.on = false; box.value = ''; refresh(true); };
   async function send() {
     const q = box.value.trim(); if (q.length < 3) { say('Type a name or what you want to do first.'); return box.focus(); }
     stop(); const mine = turn, matches = named(data.awards, q); if (!matches.length && !ai.on) matches.push(...byName(q)); if (matches.length) return show(matches.map(a => a.id), q, false);
-    if (!ai.on) { found = null; refresh(); return note('No award matches that. Try part of its name.'); }
+    if (!ai.on) { show([]); return note('No award matches that. Try part of its name.'); }
     busy(true); say('Searching.'); const r = await askAi('ask', q); if (mine !== turn) return; busy(false);
     const ids = knownOnly(r.award_ids, data.awards.map(a => a.id)); show(ids, q, true);
     const topics = knownOnly(r.topics, TOPICS), text = r.error ? [AI_ERROR[r.error]] : REPLY[r.kind] ? REPLY[r.kind]() : ids.length ? [] : r.kind === 'answer' && topics.includes('nomination') ? [NOMINATION_MEANS] : [r.kind === 'browse' ? 'That covers every award, so the search isn\'t narrowing the list.' : 'The AI found no match, so the search isn\'t narrowing the list. Try other words.'];
@@ -278,7 +287,7 @@ function setUpAsk() {
     if (text.length) note(...text);
   }
   box.maxLength = MAX_TEXT;
-  // Names that fit are suggested while typing. Nothing else changes until the student picks one or presses Enter; emptying the box turns the search off.
+  // Names that fit are suggested while typing. Nothing else changes until the student picks one or presses Enter. Emptying the box ends a name search, and leaves the AI filter alone.
   let options = [], at = -1;
   const mark = n => { at = n; [...menu.children].forEach((li, i) => li.setAttribute('aria-selected', i === n)); menu.children[n]?.scrollIntoView({ block: 'nearest' }); if (n < 0) box.removeAttribute('aria-activedescendant'); else box.setAttribute('aria-activedescendant', `name-${n}`); };
   const choose = a => { stop(); box.value = a.name; show([a.id], a.name, false); };
@@ -288,7 +297,7 @@ function setUpAsk() {
   };
   closeMenu = () => fill([]);
   box.addEventListener('input', () => {
-    stop(); const q = box.value.trim(); if (!q && found) { keep([]); refresh(); }
+    stop(); const q = box.value.trim(); if (!q && nameSearch) { nameSearch = null; refresh(); }
     fill(suggest(data.awards, q)); if (options.length) say(`${plural(options.length, 'suggestion')}.`); else if (q.length > 2) note(ai.on ? 'Press Enter to search with AI.' : 'Press Enter to search.');
   });
   box.addEventListener('keydown', e => {
@@ -301,7 +310,7 @@ function setUpAsk() {
   $('#ask-form').addEventListener('submit', e => { e.preventDefault(); send(); });
 }
 function paintAsk() {
-  $('#ask-area').classList.toggle('ai', ai.on); $('#examples').hidden = !ai.on;
+  $('#ai-filter').hidden = !ai.on && !aiSearch; $('#ask-area').classList.toggle('ai', ai.on); $('#examples').hidden = !ai.on;
   $('#ask-go .sr').textContent = 'Search'; $('#ask-label').textContent = ai.on ? "Ask AI: say what you want to do, or type an award's name" : 'Search fellowships by name';
   $('#hero-note').textContent = `Hamilton lists ${data.awards.length} fellowships and scholarships. ${ai.on ? 'Tell the AI what you want to do' : 'Search by name'}, or browse them all below.`;
   $('#ask').placeholder = ai.on ? 'Ask AI' : 'Search by name';

@@ -41,7 +41,7 @@ The AI boxes are off on your computer, and on for the preview. To see them here 
 
 ## How the page works
 
-The AI search sits on top, with filters and every award below. A search becomes one more filter, with a switch to turn it off, and all the filters overlap. A student:
+The AI search sits on top, with filters and every award below. The last AI search is always one of the filters, with an on/off switch, and all the filters overlap. A student:
 
 1. Tells the AI what they want to do, types part of an award's name, or scrolls the list. The AI only filters the list: it writes nothing. The soonest deadlines come first, and awards that have closed for this cycle are in a "Past deadlines" menu at the end.
 2. Picks a year, citizenship, GPA range, purpose or application process to narrow it further. None of it is sent to the AI. Everything is optional. Awards that probably don't fit move to the end, with the reason.
@@ -52,7 +52,7 @@ Terms and Privacy have their own pages, linked at the bottom. Until the fellowsh
 
 The look uses Hamilton's blue and buff. Hamilton's own font, Mallory, is licensed to the college, so the site uses Commissioner, a free font (`site/commissioner-license.txt`).
 
-One box handles search and questions. Award names are suggested as a student types. Picking one, or typing a name and pressing Enter, finds it in the browser, for free (`site/names.js`). Anything else goes to the AI, which reads every award and returns up to 60. The AI never sees the filters. Its picks are one more filter on the page, and are forgotten when it is switched off.
+One box handles search and questions. Award names are suggested as a student types. Picking one, or typing a name and pressing Enter, finds it in the browser, for free (`site/names.js`). Anything else goes to the AI, which reads every award and returns up to 60. The AI never sees the filters. Its picks stay in the AI Search filter, on or off, until the next AI search finds something or the page closes.
 
 Each search starts fresh. If the AI is off, everything else still works.
 
