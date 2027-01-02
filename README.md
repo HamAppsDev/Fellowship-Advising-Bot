@@ -44,7 +44,7 @@ The AI boxes are off on your computer, and on for the preview. To see them here 
 It opens with one question and nothing else to figure out. A student:
 
 1. Taps what they want to do, their year and their citizenship. Any question can be skipped.
-2. Sees three awards to start with, soonest deadline first, and can show the rest. Their answers appear as one sentence, and each part can be changed in place.
+2. Sees every award, soonest deadline first, with the ones that probably don't fit at the end. Their answers appear as one sentence, and each part can be changed in place.
 3. Opens an award to see "Can I apply?", "When is it due?" and "What do I do?" in a side panel.
 4. Saves awards, then prints them or adds the dates to a calendar.
 

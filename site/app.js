@@ -10,7 +10,6 @@ const LIST_PAGE = 'https://www.hamilton.edu/academics/centers/fellowships/awards
 const RECIPIENTS_PAGE = 'https://www.hamilton.edu/academics/centers/fellowships/recipients/home';
 const NOMINATION_MEANS = 'Campus nomination means Hamilton has to put you forward, so you apply through the fellowships office first, with an earlier campus deadline.';
 let data, ai = { on: HAS_AI }, profile = emptyProfile(), step = 0, clearAnswer = () => {};
-const FIRST = 3; // awards shown before "Show all"
 const shortlist = new Set(), include = { gpa: false, citizenship: false };
 
 const $ = s => document.querySelector(s);
@@ -45,6 +44,8 @@ function verdict(r) {
   if (r.group === 'fit') return ['yes', '✓', r.time.state === 'passed' ? 'Could fit you next cycle' : 'Looks like you can apply'];
   if (r.group === 'check') return ['maybe', '?', `Maybe. Check ${join([...new Set(r.confirm.map(c => TO_CHECK[c.topic]))].slice(0, 2))}`];
   const b = r.blockers[0];
+  // Open to this student's year, but this round has closed and they'd be past it by the next one.
+  if (b.topic === 'class' && r.time.state === 'passed' && !r.later && Number(profile.gradYear) && classesAt(profile.gradYear, new Date()).some(c => [].concat(r.award.class_years.value).includes(c))) return ['no', '✕', "Closed, and you'd be past it next year"];
   return ['no', '✕', b.topic === 'class' ? `${r.later ? 'Not yet: for' : 'For'} ${classText(r.award)}` : b.topic === 'citizenship' ? 'Not open to your citizenship' : b.topic === 'gpa' ? 'Needs a higher GPA' : 'For other fields'];
 }
 const badge = r => { const [k, icon, text] = verdict(r); return h('p', { class: `verdict ${k}` }, h('span', { 'aria-hidden': 'true', class: 'icon' }, icon), text); };
@@ -167,11 +168,10 @@ function drawResults(announce) {
   // What a student can act on comes first: a date ahead, then no date (best fits first), then closed for this cycle.
   const rank = r => isOpen(r) ? 0 : r.time.state === 'passed' ? 3 : r.group === 'fit' ? 1 : 2;
   const rows = all.filter(r => !known || r.group !== 'unlikely').sort((x, y) => rank(x) - rank(y) || byDeadline(x, y)), no = known ? all.filter(r => r.group === 'unlikely').sort((x, y) => y.later - x.later || byDeadline(x, y)) : [];
-  const title = `${rows.length || 'No'} award${rows.length === 1 ? '' : 's'}${known ? ' might fit you' : ''}`, ul = h('ul', { class: 'cards' }, rows.slice(0, FIRST).map(card));
+  const title = `${rows.length || 'No'} award${rows.length === 1 ? '' : 's'}${known ? ' might fit you' : ''}`, ul = h('ul', { class: 'cards' }, rows.map(card));
   $('#results-title').textContent = title;
   $('#hint').textContent = !rows.length ? 'Try changing a word in the sentence above.' : isOpen(rows[0]) ? 'Start here. The soonest deadlines are first.' : 'None has an upcoming deadline listed. Open one to see what to check.';
-  const more = rows.length > FIRST ? h('button', { type: 'button', class: 'more', onclick: () => { more.remove(); ul.append(...rows.slice(FIRST).map(card)); ul.children[FIRST].querySelector('.open').focus(); } }, `Show all ${rows.length}`) : '';
-  $('#cards').replaceChildren(rows.length ? ul : '', more, no.length ? h('details', { class: 'nofit' }, h('summary', {}, `${plural(no.length, 'award')} probably ${no.length === 1 ? "doesn't" : "don't"} fit`), h('ul', { class: 'cards' }, no.map(card))) : '');
+  $('#cards').replaceChildren(rows.length ? ul : '', no.length ? h('div', { class: 'nofit' }, h('h2', {}, `${plural(no.length, 'award')} probably ${no.length === 1 ? "doesn't" : "don't"} fit`), h('ul', { class: 'cards' }, no.map(card))) : '');
   if (goal) paintGoal(); // changing the sentence updates the recommendation too
   if (announce) say(title);
 }

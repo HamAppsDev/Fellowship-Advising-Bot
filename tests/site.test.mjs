@@ -19,7 +19,6 @@ async function open(opts = {}) {
 const tap = (page, name) => page.getByRole('button', { name, exact: true }).click(), title = page => page.locator('#results-title').innerText();
 const answer = async (page, ...names) => { for (const n of names) await tap(page, n); await page.waitForSelector('#results-title'); };
 const openAward = async (page, name) => { await page.fill('#ask', name); await page.keyboard.press('Enter'); await page.waitForSelector('#panel[open]'); return page.locator('#panel').innerText(); };
-const showAll = async page => { await page.locator('.more').click(); };
 
 test('choices never leave the page or get saved', async () => {
   const page = await open(); await answer(page, 'Do research', 'Sophomore', 'No, I have a green card'); await page.locator('.extra summary').click(); await page.selectOption('#gpa', 'low'); await page.selectOption('#conc', 'Biology');
@@ -32,15 +31,15 @@ test('choices never leave the page or get saved', async () => {
   await answer(page, "I'm not sure yet", 'Skip', 'Skip'); assert.equal(await title(page), '78 awards'); assert.deepEqual(page.problems, []);
 });
 
-test('the page opens with one question, and three taps lead to three awards', async () => {
+test('the page opens with one question, and three taps lead to every award, best first', async () => {
   for (const viewport of [{ width: 1200, height: 900 }, { width: 390, height: 800 }]) {
     const page = await open({ viewport }); assert.equal(await page.locator('#results').isVisible(), false); const last = await page.locator('.tile').last().boundingBox(); assert.ok(last.y + last.height < viewport.height, 'every choice is on the first screen');
     await answer(page, "I'm not sure yet", 'Sophomore', 'Yes'); assert.match(await title(page), /^\d+ awards might fit you$/); assert.equal(await page.evaluate(() => scrollY), 0);
-    assert.ok((await page.locator('.card').first().boundingBox()).y < viewport.height - 200, 'awards start on the first screen'); assert.equal(await page.locator('.card:visible').count(), 3); assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < (viewport.width > 500 ? 1000 : 1500), 'page height');
-    assert.match(await page.locator('.card').first().innerText(), /Projects for Peace/, 'the nearest deadline is first'); await showAll(page);
-    const cards = await page.locator('.card:visible').allInnerTexts(); assert.equal(cards.length, Number((await title(page)).match(/\d+/)[0])); assert.ok(cards.some(c => /Looks like you can apply/.test(c)));
+    assert.ok((await page.locator('.card').first().boundingBox()).y < viewport.height - 200, 'awards start on the first screen'); assert.equal(await page.locator('.card:visible').count(), 78, 'every award shows without a click');
+    assert.match(await page.locator('.card').first().innerText(), /Projects for Peace/, 'the nearest deadline is first');
+    const cards = await page.locator('#cards > .cards .card').allInnerTexts(); assert.equal(cards.length, Number((await title(page)).match(/\d+/)[0])); assert.ok(cards.some(c => /Looks like you can apply/.test(c)));
     const closed = cards.map(c => /Closed for this cycle/.test(c)); assert.ok(closed.indexOf(true) > closed.lastIndexOf(false), 'closed awards come last'); assert.ok(cards.every(c => !/Closed for this cycle/.test(c) || !/Looks like you can apply/.test(c)));
-    await page.locator('.nofit summary').click(); assert.match(await page.locator('.nofit .card').first().innerText(), /Not yet: for/); assert.equal(await page.locator('.card').count(), 78);
+    assert.match(await page.locator('.nofit .card').first().innerText(), /Not yet: for/); assert.equal(await page.locator('.card').count(), 78);
     assert.doesNotMatch(await page.locator('body').innerText(), /you are eligible|you're eligible/i); assert.deepEqual(page.problems, []);
   }
 });
@@ -48,8 +47,12 @@ test('the page opens with one question, and three taps lead to three awards', as
 test('any answer can be changed in the sentence, and Start over clears them', async () => {
   const page = await open(); await answer(page, 'Go abroad', 'Junior', 'Yes, and of another country'); const n = async () => Number((await title(page)).match(/^\d+/)[0]), few = await n(); assert.ok(few > 0 && few < 25, String(few));
   assert.deepEqual(await page.locator('.sentence select').evaluateAll(l => l.map(s => s.selectedOptions[0].textContent)), ['junior', 'a dual U.S. citizen', 'go abroad']);
-  await page.selectOption('#goal', ''); assert.ok(await n() > few); await page.selectOption('#citizen', 'other'); await page.locator('.nofit summary').click(); assert.match(await page.locator('.nofit').innerText(), /Not open to your citizenship/);
+  await page.selectOption('#goal', ''); assert.ok(await n() > few); await page.selectOption('#citizen', 'other'); assert.match(await page.locator('.nofit').innerText(), /Not open to your citizenship/);
   await tap(page, 'Start over'); await answer(page, "I'm not sure yet", 'Skip', 'Skip'); assert.equal(await title(page), '78 awards'); assert.deepEqual(page.problems, []);
+});
+
+test('a junior sees why the closed Goldwater no longer fits', async () => {
+  const page = await open(); await answer(page, 'Do research', 'Junior', 'Yes'); assert.match(await page.locator('.nofit .card', { hasText: 'Goldwater' }).innerText(), /Closed, and you'd be past it next year/); assert.match(await page.locator('.nofit .card', { hasText: 'Spencer' }).innerText(), /For graduate students/); assert.deepEqual(page.problems, []);
 });
 
 test('Back goes back one question, and closes an open award first', async () => {
@@ -94,7 +97,7 @@ test('it works with only a keyboard', async () => {
   const page = await open(), k = page.keyboard, focused = () => page.evaluate(() => document.activeElement.textContent.trim());
   await k.press('Tab'); assert.equal(await page.evaluate(() => document.activeElement.className), 'skip'); await k.press('Enter'); assert.ok(await page.evaluate(() => document.activeElement.id === 'app'));
   for (const want of ['Do research', 'Sophomore', 'Yes']) { for (let i = 0; i < 12 && await focused() !== want; i++) await k.press('Tab'); await k.press('Enter'); }
-  assert.match(await title(page), /might fit you/); assert.equal(await page.evaluate(() => document.activeElement.id), 'results-title'); await k.press('Tab'); await k.press('Enter');
+  assert.match(await title(page), /might fit you/); assert.equal(await page.evaluate(() => document.activeElement.id), 'results-title'); await k.press('Tab'); await k.press('Tab'); await k.press('Enter'); // past the meeting link, to the first award
   await page.waitForSelector('#panel[open]'); assert.equal(await page.evaluate(() => document.activeElement.id), 'panel-title');
 });
 
@@ -106,7 +109,7 @@ for (const [name, viewport] of [['desktop', { width: 1200, height: 900 }], ['sma
       assert.deepEqual(violations.map(v => `${where}: ${v.id} ${v.nodes[0].html.slice(0, 150)}`), []);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} scrolls sideways`);
     };
-    await check('start'); await page.fill('#ask', 'fulbright'); await check('name matches'); await tap(page, 'Do research'); await check('question 2'); await answer(page, 'Junior', 'Yes'); await page.locator('.save').first().click(); await page.locator('.nofit summary').click(); await page.locator('.extra summary').click(); await check('results');
+    await check('start'); await page.fill('#ask', 'fulbright'); await check('name matches'); await tap(page, 'Do research'); await check('question 2'); await answer(page, 'Junior', 'Yes'); await page.locator('.save').first().click(); await page.locator('.extra summary').click(); await check('results');
     await openAward(page, 'udall'); await page.evaluate(() => document.querySelectorAll('#panel details').forEach(d => { d.open = true; })); await page.waitForTimeout(250); await check('award'); await tap(page, 'Close');
     await page.locator('#open-shortlist').click(); await page.waitForTimeout(250); await check('shortlist'); await tap(page, 'Close'); await page.locator('#open-privacy').click(); await page.waitForTimeout(250); await check('privacy');
   });
