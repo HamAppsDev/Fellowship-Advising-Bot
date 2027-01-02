@@ -18,7 +18,7 @@ Parameters:
     Description: The function stops calling the AI when its estimated cost for the month reaches this.
   DailyRequestLimit:
     Type: Number
-    Default: 600 # a search can take two requests, so this is at least 300 searches
+    Default: 300
     MinValue: 1
     Description: Most AI requests allowed per day, from everyone combined.
   AlertEmail:

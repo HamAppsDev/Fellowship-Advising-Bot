@@ -50,7 +50,7 @@ If it says the model does not work under `none`, stop. Do not loosen the setting
 node scripts/ai-preflight.mjs proj_XXXX --usage
 ```
 
-**Then check accuracy.** This sends 10 made-up searches and compares the replies with answers written beforehand. It costs about 1 cent:
+**Then check accuracy.** This sends 63 made-up questions and compares the replies with answers written beforehand. It costs about 7 cents:
 
 ```
 node scripts/ai-accuracy.mjs proj_XXXX
@@ -85,11 +85,15 @@ If the billing backup triggers, detach the `StopPolicy` from the function's role
 
 ## What it costs
 
-A search is estimated to cost $0.0002 to $0.0007, so $10 covers at least 14,000 searches a month. This comes from the amount of text sent (about 700 to 3,000 tokens in one or two requests), not yet from real requests, and AWS's December 31, 2026 prices ($0.15 per million input tokens and $0.60 per million output tokens). If prices or the model change, update `server/config.js`.
+A question costs about $0.0013, or roughly $1.30 per 1,000 questions, so $10 covers about 7,500 questions a month. This comes from real test requests (about 8,600 tokens each) and AWS's December 31, 2026 prices ($0.15 per million input tokens and $0.60 per million output tokens). If prices or the model change, update `server/config.js`.
 
 ## Accuracy so far
 
-The two-step search has not been scored with the real AI yet. Run `npm run ai:accuracy -- PROJECT-ID`, which sends 10 searches and costs about 1 cent. The scores from January 1, 2027 (63 and 62 of 63) were for the earlier design, which sent every award with each question.
+On January 1, 2027, two runs of the 63 questions scored 63 and 62. Replies vary slightly from run to run. The one miss suggested two extra interests for "Looking for an internship at a museum"; students can untick extras.
+
+- **Treat this as a good sign, not proof.** The instructions were adjusted after seeing earlier misses on many of these same questions, so new questions may do a little worse.
+- **Earlier runs:** the first scored 35 of 40, and the next version 47 to 51 of 52. Those exposed partial lists, which are now sent to the filters by a rule in `server/handler.js`, and goal suggestions that were too broad, which the test now counts as misses.
+- **Corrected answers:** two expected answers were changed, because the award data has no dollar amounts for Udall or Beinecke.
 
 ## Changing the model
 

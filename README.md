@@ -15,7 +15,7 @@ Every push to `main` updates the preview, usually within a few minutes. If a tes
 | 1 | Award data | Drafted, waiting for the fellowships office's review |
 | 2 | Browse, questionnaire and shortlist | Built, waiting for review |
 | 3 | Optional AI help | Built, and on for the preview site (OpenAI's gpt-oss-120b on Amazon Bedrock) |
-| 4 | Accuracy check | Not run yet for the two-step search. The earlier design scored 62 and 63 of 63 |
+| 4 | Accuracy check | Latest runs: 62 and 63 of 63 made-up questions handled as expected |
 | 5 | Privacy, accessibility and launch | Privacy page drafted, needs a named contact |
 
 ## See the site
@@ -44,7 +44,7 @@ The AI boxes are off on your computer, and on for the preview. To see them here 
 The AI search sits on top, with filters and every award below. Both narrow the same list. A student:
 
 1. Tells the AI what they want to do, types part of an award's name, or scrolls the list. The AI only filters the list: it writes nothing. The soonest deadlines come first, and awards that have closed for this cycle are in a "Past deadlines" menu at the end.
-2. Picks a year, citizenship, GPA range, purpose or application process to narrow it further. These filters are separate from the AI search, and none is sent to the AI. Everything is optional. Awards that probably don't fit move to the end, with the reason.
+2. Picks a year, citizenship, GPA range, purpose or application process to narrow it further. Each choice also shows inside the search box, and none is sent to the AI. Everything is optional. Awards that probably don't fit move to the end, with the reason.
 3. Opens an award to see its own page, with a menu that jumps to About, Who can apply, Deadline, How to apply and Links.
 4. Saves awards with the star, then opens them from the Guest icon at the top to print them or add the dates to a calendar. Saved awards are kept in that browser on that device, with no login or database. Nothing else a student picks is kept.
 
@@ -52,23 +52,17 @@ Terms and Privacy have their own pages, linked at the bottom. Until the fellowsh
 
 The look uses Hamilton's blue and buff. Hamilton's own font, Mallory, is licensed to the college, so the site uses Commissioner, a free font (`site/commissioner-license.txt`).
 
-One box handles search and questions. Typing part of an award's name finds it in the browser, for free. Only other searches go to the AI. A search never changes the filters below it, but both narrow the same list.
+One box handles search and questions. Typing part of an award's name finds it in the browser, for free. Only other searches go to the AI, which returns up to 30 awards. A class year in a search, such as "research as a junior", also sets that filter.
 
 Each search starts fresh. If the AI is off, everything else still works.
 
 ## How the AI help works
 
-A search takes up to two short steps, so the AI never reads the whole award list unless it has to:
-
-1. **The AI picks filters.** It sees what the student typed and our categories (purpose, field, class year, citizenship, deadline month, nomination), but no awards.
-2. **Code narrows the list**, for free. An award is dropped only if its own data rules it out, so one with no stated field stays in.
-3. **The AI picks from what is left**, by reading those awards' names, descriptions and fields.
-
-It stops after step 2 when the student names an award, or when the filters say it all, as in "What is there for sophomores?" The AI writes nothing that students see.
+A student can ask a question such as "When is the Goldwater due?" The AI only picks which awards and which stored facts fit. Our code then shows those facts from the award data, so the AI never writes a date, a rule or an essay. A goal such as "I want to do black hole research" gets a recommendation: the AI picks awards on that subject, then the browser sorts them into what to apply for now, what suits later and what is out of reach, with the reason for each. Questions that ask for a list, such as "What is there for sophomores?", set the year on the page and show the full matching list, because a few awards picked by the AI could look like the full list.
 
 - **Model:** gpt-oss-120b, an open-weight OpenAI model, run by Amazon Bedrock in Ohio (`us-east-2`).
 - **Privacy:** personal details such as emails and GPAs are removed first. The AI turns itself off unless Amazon's data retention setting is "none".
-- **Cost:** estimated at $0.0002 to $0.0007 a search, from the amount of text sent. It was $0.0013 when every search sent all 78 awards. The AI stops at $10 a month or 600 requests a day, whichever comes first. A search takes one or two requests.
+- **Cost:** about $0.0013 a question. The AI stops at $10 a month or 300 questions a day, whichever comes first. $10 covers roughly 7,500 questions.
 
 ## What's in each folder
 
@@ -77,8 +71,7 @@ site/       The website. match.js holds the matching rules, format.js the dates,
             calendar file and shortlist text, and app.js draws the page.
             ai.js is the only file that talks to the AI, and redact.js removes
             personal details first.
-server/     The AI function: handler.js makes the decisions, narrow.js cuts the
-            award list down for free, prompts.js instructs the
+server/     The AI function: handler.js makes the decisions, prompts.js instructs the
             model, aws.js talks to Amazon, and demo.js is the practice stand-in.
 infra/      AWS templates. hosting.yaml is the preview site, github-deploy-role.yaml lets GitHub
             update it, and template.yaml is the AI function (deployed and on).
@@ -114,7 +107,7 @@ npm test
 | `npm run build:server` | Bundles the AI function. Run it again whenever the award data changes. It deploys nothing |
 | `npm run build` | Checks the data, then writes the finished site to `dist/`. It publishes nothing |
 | `npm run ai:preflight -- PROJECT-ID` | Checks the AI's privacy settings and sends one test question. Needs AWS access |
-| `npm run ai:accuracy -- PROJECT-ID` | Sends 10 made-up searches to the real AI and scores the replies. Needs AWS access and costs about 1 cent |
+| `npm run ai:accuracy -- PROJECT-ID` | Sends 63 made-up questions to the real AI and scores the replies. Needs AWS access and costs about 7 cents |
 | `npm run check` | Checks that values are allowed, quotes appear on Hamilton's pages, and the data matches the list page |
 | `npm test` | Runs every test: data, spreadsheet, matching rules, the AI function, and the site in a real browser |
 | `npm run gaps` | Rewrites `gaps-report.md` from the data. Run `npm run links` first on a new computer |
@@ -170,7 +163,7 @@ If anything in the file is invalid, the import lists the problems and saves noth
 - Use only Hamilton's pages or the fellowships office's corrections. Never fill a gap from memory or an outside site. The one exception is a deadline Hamilton doesn't list: it may come from the award's own site, or its administrator's, with a source marked `"from": "official-site"` and the date it was checked. Recheck these each cycle, because `npm run check` can't.
 - Never tell a student they are definitely eligible.
 - Decide eligibility with ordinary code, not AI.
-- The AI never writes text students see. It picks filters and awards, and our code shows the facts from the award data.
+- The AI never writes text students see. It picks awards and topics, and our code shows the facts from the award data.
 - Send the AI only what a student types in an AI box. Never send questionnaire answers.
 - Store no student or visitor data. If that, the hosting or the AI ever changes, update the privacy page (`privacyView` in `site/app.js`) first.
 - Don't launch until the fellowships office has checked the data and HamApps has approved it.

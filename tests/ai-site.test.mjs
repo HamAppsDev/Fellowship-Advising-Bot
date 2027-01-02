@@ -38,13 +38,13 @@ test('the search box is ready on arrival, and a question narrows the list to the
   assert.match(await askQ(page, 'Tell me about the Zanzibar Prize'), /found no match/); assert.equal((await names(page)).length, 78); assert.deepEqual(page.problems, []);
 });
 
-test('a search leaves the filters alone, and a class year in it still narrows the list', async () => {
-  const page = await open(), year = () => page.locator('#year').inputValue(); await askQ(page, 'What is there for sophomores?'); assert.equal(await year(), ''); assert.match(await count(page), /^\d\d matching fellowships/); assert.ok(!(await names(page)).includes('Beinecke Memorial Scholarship'));
-  assert.match(await askQ(page, 'List all the awards'), /Every award is listed/); assert.equal((await names(page)).length, 78); assert.match(await askQ(page, 'What does campus nomination mean?'), /Hamilton has to put you forward/);
-  await page.selectOption('#year', 'senior'); assert.equal(await page.locator('#ask-area .chip').count(), 0); assert.equal(await page.locator('#examples').isVisible(), true); await askQ(page, 'When is Udall due?'); assert.equal(await year(), 'senior', "the student's own choice stays"); assert.deepEqual(page.problems, []);
+test('a class year in a search sets that filter, and the next search takes it back', async () => {
+  const page = await open(), year = () => page.locator('#year').inputValue(); await askQ(page, 'List the awards for sophomores'); assert.equal(await year(), 'sophomore'); assert.match(await count(page), /might fit you/); assert.match(await page.locator('#top-chips').innerText(), /Sophomore/);
+  assert.match(await askQ(page, 'List all the awards'), /Every award is listed/); assert.equal(await year(), ''); await askQ(page, 'Which awards are open to international students?'); assert.match(await page.locator('#top-chips').innerText(), /Citizen of another country/);
+  await page.selectOption('#year', 'senior'); await askQ(page, 'When is Udall due?'); assert.equal(await year(), 'senior', "the student's own choice stays"); assert.equal(await page.locator('#chips .chip').count(), 0); assert.deepEqual(page.problems, []);
 });
 
-const SCIENCE = { status: 200, body: { kind: 'search', award_ids: ['goldwater', 'isrf', 'nsf-grfp'] } };
+const SCIENCE = { status: 200, body: { kind: 'goal', award_ids: ['goldwater', 'isrf', 'nsf-grfp'], topics: [] } };
 const noAxe = async page => { const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa', 'best-practice']).analyze(); assert.deepEqual(violations.map(v => `${v.id} ${v.nodes[0].html.slice(0, 140)}`), []); };
 test('a goal and the filters work together, in either order, and the results come into view on a phone', async () => {
   const page = await open({ width: 390, height: 800 }); broken = SCIENCE; await tap(page, 'I want to do black hole research'); await page.waitForFunction(() => /^3 matching/.test(document.querySelector('#count-line').textContent)); assert.ok((await page.locator('.row').first().boundingBox()).y < 400); await noAxe(page);
@@ -64,7 +64,7 @@ test('the Privacy page explains the AI when it is on', async () => {
 
 test('if the AI fails, says off, or returns junk, the rest of the site still works', async () => {
   const page = await open();
-  for (const [status, body, want] of [[502, { error: 'failed' }, /didn't answer/], [503, { error: 'limit' }, /reached its limit/], [503, { error: 'off' }, /switched off/], [200, { kind: '<b>hi</b>', award_ids: ['made-up'] }, /found no match/]]) { broken = { status, body }; assert.match(await askQ(page, 'When is Udall due?'), want); }
+  for (const [status, body, want] of [[502, { error: 'failed' }, /didn't answer/], [503, { error: 'limit' }, /reached its limit/], [503, { error: 'off' }, /switched off/], [200, { kind: '<b>hi</b>', award_ids: ['made-up'], topics: ['odds'] }, /found no match/]]) { broken = { status, body }; assert.match(await askQ(page, 'When is Udall due?'), want); }
   broken = null; await page.selectOption('#year', 'junior'); assert.match(await page.locator('#count-line').innerText(), /might fit you/); assert.deepEqual(page.problems, []);
 });
 
