@@ -156,7 +156,7 @@ If anything in the file is invalid, the import lists the problems and saves noth
 
 ## Rules to keep
 
-- Use only Hamilton's pages or the fellowships office's corrections. Never fill a gap from memory or an outside site.
+- Use only Hamilton's pages or the fellowships office's corrections. Never fill a gap from memory or an outside site. The one exception is a deadline Hamilton doesn't list: it may come from the award's own site, or its administrator's, with a source marked `"from": "official-site"` and the date it was checked. Recheck these each cycle, because `npm run check` can't.
 - Never tell a student they are definitely eligible.
 - Decide eligibility with ordinary code, not AI.
 - The AI never writes text students see. It picks awards and topics, and our code shows the facts from the award data.

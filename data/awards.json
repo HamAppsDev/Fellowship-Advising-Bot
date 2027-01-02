@@ -11,7 +11,8 @@
       "Noon deadlines are treated as Eastern time.",
       "plan marks a requirement about what the student intends to do. Requirements without it are facts we do not ask about, so the award goes to \"Worth checking\".",
       "late_stage marks awards for students well into graduate school.",
-      "link_problem marks an outside link that did not lead to the right page when tested."
+      "link_problem marks an outside link that did not lead to the right page when tested.",
+      "A source with \"from\": \"official-site\" was read on the award's own website, or its administrator's, on the \"checked\" date. Only deadlines use these."
     ],
     "compass_url": "https://hamilton.starfishsolutions.com/starfish-ops/dl/instructor/serviceCatalog.html?bookmark=connection/22723/schedule"
   },
@@ -1912,7 +1913,21 @@
       "deadline": null,
       "deadline_type": "unknown",
       "deadline_source": null,
-      "other_dates": [],
+      "other_dates": [
+        {
+          "type": "external",
+          "date": null,
+          "text": "November 1 each year, for fellowships for Americans",
+          "sources": [
+            {
+              "text": "Deadline: November 1",
+              "url": "https://www.amscan.org/fellowships-grants/grants-and-awards-for-americans/",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": [
           "recent-graduate"
@@ -1994,9 +2009,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2026-11-10T09:59",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "Applications must be submitted by November 10, 2026, at 9:59 AM Eastern Time (ET).",
+        "url": "https://www.asianculturalcouncil.org/grant-opportunities",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": "unknown",
@@ -2135,7 +2155,21 @@
       "deadline": null,
       "deadline_type": "unknown",
       "deadline_source": null,
-      "other_dates": [],
+      "other_dates": [
+        {
+          "type": "external",
+          "date": "2026-09-16",
+          "text": "New Scholars Program deadline",
+          "sources": [
+            {
+              "text": "set as Wednesday 16 September 2026 for the 2027 program",
+              "url": "https://bibsocamer.org/fellowships-and-awards/new-scholars",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": "unknown",
         "status": "unknown",
@@ -2182,7 +2216,13 @@
       "purpose_tags": [
         "research"
       ],
-      "review_notes": [],
+      "review_notes": [
+        {
+          "type": "confirm",
+          "priority": "normal",
+          "text": "We found a deadline for the New Scholars Program only. The fellowships page does not give one."
+        }
+      ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
       "verified_by_melissa": false
@@ -2283,7 +2323,21 @@
       "deadline": null,
       "deadline_type": "unknown",
       "deadline_source": null,
-      "other_dates": [],
+      "other_dates": [
+        {
+          "type": "external",
+          "date": null,
+          "text": "Applications closed in October 2026; the exact date depends on the country",
+          "sources": [
+            {
+              "text": "October 2026 Applications close Please refer to your country page for the deadline.",
+              "url": "https://www.chevening.org/scholarships/application-timeline/",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": "unknown",
         "status": "unknown",
@@ -2368,7 +2422,21 @@
       "deadline": null,
       "deadline_type": "unknown",
       "deadline_source": null,
-      "other_dates": [],
+      "other_dates": [
+        {
+          "type": "external",
+          "date": null,
+          "text": "March 15 and September 15 each year",
+          "sources": [
+            {
+              "text": "Application deadlines are March 15 and September 15.",
+              "url": "https://www.interexchange.org/programs/travel-experiences-for-u-s-residents/christianson-fellowship/how-it-works/",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": [
           "any"
@@ -2447,7 +2515,21 @@
       "deadline": null,
       "deadline_type": "unknown",
       "deadline_source": null,
-      "other_dates": [],
+      "other_dates": [
+        {
+          "type": "external",
+          "date": null,
+          "text": "August 20 (no year given)",
+          "sources": [
+            {
+              "text": "by August 20, 11:59 PM EDT",
+              "url": "https://mirzayanfellow.nas.edu/",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": [
           "graduate-student"
@@ -2516,10 +2598,29 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
-      "other_dates": [],
+      "deadline": "2026-10-20T11:00",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "The closing date for applications was 16:00 BST on Tuesday 20 October.",
+        "url": "https://cscuk.fcdo.gov.uk/scholarships/commonwealth-masters-scholarships/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
+      "other_dates": [
+        {
+          "type": "external",
+          "date": "2026-12-10T11:00",
+          "text": "Commonwealth Shared Scholarships deadline",
+          "sources": [
+            {
+              "text": "The closing date for applications was 16:00 GMT on Thursday 10 December 2026.",
+              "url": "https://cscuk.fcdo.gov.uk/scholarships/commonwealth-shared-scholarships-applications/",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": "unknown",
         "status": "unknown",
@@ -2572,7 +2673,13 @@
       "purpose_tags": [
         "graduate-study"
       ],
-      "review_notes": [],
+      "review_notes": [
+        {
+          "type": "confirm",
+          "priority": "normal",
+          "text": "The deadline is for the Master's and PhD scholarships. Their page gives no year, but it describes the 2027/28 round, so we read it as 2026. Is that the right program to show?"
+        }
+      ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
       "verified_by_melissa": false
@@ -2593,9 +2700,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2026-11-17T20:00",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "Deadline: Tuesday, November 17, 2026 at 8:00 PM EST",
+        "url": "https://clscholarship.org/news/2026/apply-now-2027-critical-language-scholarship-cls-program",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": [
@@ -2753,7 +2865,21 @@
       "deadline": null,
       "deadline_type": "unknown",
       "deadline_source": null,
-      "other_dates": [],
+      "other_dates": [
+        {
+          "type": "external",
+          "date": null,
+          "text": "April 1 each year",
+          "sources": [
+            {
+              "text": "Applications are available in January of each year until April 1",
+              "url": "https://www.davisputter.org/apply",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": [
           "any",
@@ -2851,9 +2977,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2027-01-07T18:00",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "The DOE CSGF application is due Jan 07, 2027 at 5:00 PM CST.",
+        "url": "https://csgf.krellinst.org/application/faq",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [
         {
           "type": "unspecified",
@@ -2864,7 +2995,8 @@
               "text": "Postmarked by January 10.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/computational-science-graduate-fellowship"
             }
-          ]
+          ],
+          "outdated": true
         }
       ],
       "class_years": {
@@ -2945,6 +3077,11 @@
           "type": "outdated",
           "priority": "urgent",
           "text": "The page says \"Postmarked by January 10\" with no year. If still true, that is about two weeks away. Is it current?"
+        },
+        {
+          "type": "confirm",
+          "priority": "high",
+          "text": "The deadline comes from the program's own site (krellinst.org/csgf). Our official link still opens an energy.gov page about the January 2023 deadline. Should we switch the link?"
         }
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
@@ -2970,7 +3107,21 @@
       "deadline": null,
       "deadline_type": "unknown",
       "deadline_source": null,
-      "other_dates": [],
+      "other_dates": [
+        {
+          "type": "external",
+          "date": "2027-03-31",
+          "text": "Join the Talent Platform by this date for the first 2027 review",
+          "sources": [
+            {
+              "text": "Request to join the Talent Platform by March 31, 2027",
+              "url": "https://echoinggreen.org/fellowship/talent-platform/",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": [
           "any"
@@ -3007,7 +3158,13 @@
         "public-service",
         "independent-project"
       ],
-      "review_notes": [],
+      "review_notes": [
+        {
+          "type": "confirm",
+          "priority": "normal",
+          "text": "The Fellowship itself has no 2027 deadline yet. Its site says selection dates will be announced in early 2027."
+        }
+      ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
       "verified_by_melissa": false
@@ -3120,9 +3277,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2027-01-20T20:00",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "January 20, 2027, 5:00 pm Pacific Time",
+        "url": "https://eliewieselfoundation.org/prize-in-ethics/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": [
@@ -3270,10 +3432,29 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
-      "other_dates": [],
+      "deadline": "2026-12-06T10:00",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "closing at midnight on Monday, December 7th Korean Standard Time (2027.12.07. 00:00 KST)",
+        "url": "https://www.epik.go.kr/web/epik/epk/updates/926",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
+      "other_dates": [
+        {
+          "type": "external",
+          "date": null,
+          "text": "Applications for the fall term open February 1",
+          "sources": [
+            {
+              "text": "positions for the Fall term open on February 1st of the same year",
+              "url": "https://www.epik.go.kr/web/epik/contents/How",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": [
           "senior",
@@ -3321,7 +3502,13 @@
       "purpose_tags": [
         "teaching-abroad"
       ],
-      "review_notes": [],
+      "review_notes": [
+        {
+          "type": "confirm",
+          "priority": "normal",
+          "text": "EPIK printed the year as 2027 for the spring 2027 deadline. We read it as December 7, 2026, which was a Monday, and converted it to Eastern time."
+        }
+      ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
       "verified_by_melissa": false
@@ -3342,9 +3529,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2027-03-01",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "The 2027 application window runs December 15, 2026 through March 1, 2027 (midnight ET).",
+        "url": "https://erefdn.org/scholarships/how-to-apply/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": [
@@ -3416,9 +3608,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2027-01-11",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "will close on January 11, 2027, at 11:59 PM EST",
+        "url": "https://www.worldlearning.org/program/global-undergraduate-exchange-program/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": [
@@ -3464,7 +3661,13 @@
       "purpose_tags": [
         "study-abroad"
       ],
-      "review_notes": [],
+      "review_notes": [
+        {
+          "type": "confirm",
+          "priority": "normal",
+          "text": "The deadline comes from World Learning, which runs the program for the State Department. The State Department page blocks automated checks."
+        }
+      ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
       "verified_by_melissa": false
@@ -3555,9 +3758,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2026-09-16T16:00",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "submitted by September 16, 2026, at 4 PM EST",
+        "url": "https://www.fulbright.ca/programs/undergraduate-students/fulbright-canada-mitacs-globalink-program/apply-now",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": [
@@ -3642,9 +3850,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2027-02-02",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "The deadline to apply is 2nd February 2027.",
+        "url": "https://fulbright.org.uk/our-programmes/undergraduate-and-pre-university-programmes/uk-summer-institutes/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": [
@@ -3726,9 +3939,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2027-02-03T12:00",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "Apply by the deadline of Wednesday, February 3, 2027 at 12pm (noon) Eastern Time.",
+        "url": "https://fundforeducationabroad.org/apply/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": [
@@ -3798,9 +4016,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2026-10-14T18:59",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "Application deadline Wednesday 14th October 2026",
+        "url": "https://www.gatescambridge.org/apply/timeline/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [
         {
           "type": "unspecified",
@@ -3810,6 +4033,20 @@
             {
               "text": "October 15.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/gates-cambridge-scholarship"
+            }
+          ],
+          "outdated": true
+        },
+        {
+          "type": "external",
+          "date": "2027-01-06T18:59",
+          "text": "International round, latest course deadline (some courses closed December 8, 2026)",
+          "sources": [
+            {
+              "text": "usually either Tuesday 8th December 2026 or Wednesday 6th January 2027",
+              "url": "https://www.gatescambridge.org/apply/timeline/",
+              "from": "official-site",
+              "checked": "2027-01-01"
             }
           ]
         }
@@ -3904,7 +4141,13 @@
         "graduate-study",
         "research"
       ],
-      "review_notes": [],
+      "review_notes": [
+        {
+          "type": "confirm",
+          "priority": "normal",
+          "text": "The main deadline is the round for U.S. citizens living in the U.S. Everyone else applies in the later round, where the date depends on the course."
+        }
+      ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
       "verified_by_melissa": false
@@ -4071,9 +4314,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2026-10-01",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "Deadline: October 1, 2026 at 11:59PM PT",
+        "url": "https://www.gilmanscholarship.org/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [
         {
           "type": "unspecified",
@@ -4083,6 +4331,20 @@
             {
               "text": "The deadline for submission of the online application is in October.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/benjamin-a-gilman-international-scholarship"
+            }
+          ],
+          "outdated": true
+        },
+        {
+          "type": "external",
+          "date": "2027-01-05",
+          "text": "Gilman-McCain winter deadline (children and spouses of active-duty military)",
+          "sources": [
+            {
+              "text": "Deadline: January 5, 2027 at 11:59PM PT",
+              "url": "https://www.gilmanscholarship.org/",
+              "from": "official-site",
+              "checked": "2027-01-01"
             }
           ]
         }
@@ -4176,7 +4438,13 @@
         "study-abroad",
         "language-study"
       ],
-      "review_notes": [],
+      "review_notes": [
+        {
+          "type": "confirm",
+          "priority": "normal",
+          "text": "The Gilman Program also had a March round in 2026, but its site does not list a 2027 one yet."
+        }
+      ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
       "verified_by_melissa": false
@@ -4362,7 +4630,21 @@
       "deadline": null,
       "deadline_type": "unknown",
       "deadline_source": null,
-      "other_dates": [],
+      "other_dates": [
+        {
+          "type": "external",
+          "date": null,
+          "text": "The last dates posted were October 20, 2025 (spring) and January 9, 2026 (fall)",
+          "sources": [
+            {
+              "text": "Spring 2026 Fellowship–October 20, 2025 Fall 2026 Fellowship–January 9, 2026",
+              "url": "https://scoville.org/apply/application-information/",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": [
           "senior",
@@ -4400,7 +4682,13 @@
         "public-service",
         "work-experience"
       ],
-      "review_notes": [],
+      "review_notes": [
+        {
+          "type": "confirm",
+          "priority": "high",
+          "text": "The Scoville site still shows last year's deadlines. The fall 2027 one may be in early January 2027, so this is worth asking about now."
+        }
+      ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
       "verified_by_melissa": false
@@ -4424,7 +4712,21 @@
       "deadline": null,
       "deadline_type": "unknown",
       "deadline_source": null,
-      "other_dates": [],
+      "other_dates": [
+        {
+          "type": "external",
+          "date": null,
+          "text": "No fixed deadline; applications are reviewed on a rolling basis",
+          "sources": [
+            {
+              "text": "Applications are reviewed on a rolling basis.",
+              "url": "https://theihs.org/hsf",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": [
           "graduate-student"
@@ -4787,7 +5089,21 @@
       "deadline": null,
       "deadline_type": "unknown",
       "deadline_source": null,
-      "other_dates": [],
+      "other_dates": [
+        {
+          "type": "external",
+          "date": null,
+          "text": "Accepted each fall, between August and December",
+          "sources": [
+            {
+              "text": "Applications are accepted in the fall between August and December.",
+              "url": "https://www.iie.org/programs/japan-imf-scholarship-program/apply/",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": [
           "senior",
@@ -4868,9 +5184,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2026-11-13",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "Application Deadline: Friday, November 13, 2026 at 11:59pm HST",
+        "url": "https://jetprogramusa.org/application-departure/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": [
@@ -4930,10 +5251,29 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
-      "other_dates": [],
+      "deadline": "2027-02-26",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "Application Window #1 from January 18 to February 26, 2027",
+        "url": "https://www.worldbank.org/en/programs/scholarships/jj-wbgsp",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
+      "other_dates": [
+        {
+          "type": "external",
+          "date": "2027-05-21",
+          "text": "Application window 2 closes",
+          "sources": [
+            {
+              "text": "Application Window #2 from March 29 to May 21, 2027",
+              "url": "https://www.worldbank.org/en/programs/scholarships/jj-wbgsp",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": "unknown",
         "status": "unknown",
@@ -4997,7 +5337,13 @@
       "purpose_tags": [
         "graduate-study"
       ],
-      "review_notes": [],
+      "review_notes": [
+        {
+          "type": "confirm",
+          "priority": "normal",
+          "text": "There are two windows, and which one applies depends on the university program. The main deadline is the first window."
+        }
+      ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
       "last_checked": "2026-12-25",
       "verified_by_melissa": false
@@ -5018,9 +5364,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2026-12-01",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "will close on December 1, 2026 at 11:59pm CST",
+        "url": "https://faa.illinois.edu/research/research-funding-resources/kate-neal-kinley-memorial-fellowship/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": [
@@ -5266,9 +5617,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2027-04-14T17:59",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "Applications close by the end of Wednesday, 14 April 2027 23:59 GMT+2.",
+        "url": "https://www.mandelarhodes.org/scholarship/apply/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": [
@@ -5435,9 +5791,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2026-10-30T17:00",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "August 3 through October 30, 2026 (5 PM Eastern)",
+        "url": "https://ndseg.sysplus.com/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [
         {
           "type": "unspecified",
@@ -5448,7 +5809,8 @@
               "text": "Deadline to apply is in January.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/dod-ndseg"
             }
-          ]
+          ],
+          "outdated": true
         }
       ],
       "class_years": {
@@ -5550,9 +5912,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2026-10-19T20:00",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "October 19, 2026 – Life Sciences",
+        "url": "https://www.nsf.gov/funding/initiatives/grfp/applicants/faq",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [
         {
           "type": "unspecified",
@@ -5562,6 +5929,20 @@
             {
               "text": "Deadlines vary by discipline in early November.",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/nsf-fellowships"
+            }
+          ],
+          "outdated": true
+        },
+        {
+          "type": "external",
+          "date": "2026-10-23T20:00",
+          "text": "Last field deadline (chemistry, geosciences, mathematics, physics and astronomy)",
+          "sources": [
+            {
+              "text": "October 23, 2026 – Chemistry; Geosciences; Mathematical Sciences; Physics and Astronomy",
+              "url": "https://www.nsf.gov/funding/initiatives/grfp/applicants/faq",
+              "from": "official-site",
+              "checked": "2027-01-01"
             }
           ]
         }
@@ -5666,6 +6047,11 @@
           "type": "outdated",
           "priority": "high",
           "text": "The page requires GRE scores. Is that still current?"
+        },
+        {
+          "type": "confirm",
+          "priority": "normal",
+          "text": "The deadline depends on the field, from October 19 to 23, 2026. The main deadline is the earliest one, for life sciences."
         }
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
@@ -5950,9 +6336,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2027-02-09",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "The deadline for applying is February 9, 2027.",
+        "url": "https://www.samuelhuntingtonaward.org/apply",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [
         {
           "type": "unspecified",
@@ -5963,7 +6354,8 @@
               "text": "Mid-February",
               "url": "https://www.hamilton.edu/academics/centers/fellowships/awards/samuel-huntington-public-service-award"
             }
-          ]
+          ],
+          "outdated": true
         }
       ],
       "class_years": {
@@ -6047,9 +6439,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2026-09-09T15:00",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "the application deadline is September 9, 2026, at 3:00 p.m. EDT",
+        "url": "https://www.schwarzmanscholars.org/events-and-news/application-tips-from-the-admissions-team/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": [
@@ -6181,10 +6578,29 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
-      "other_dates": [],
+      "deadline": "2027-02-01",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "Deadline: February 1, 2027",
+        "url": "https://swe.org/apply-for-a-swe-scholarship/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
+      "other_dates": [
+        {
+          "type": "external",
+          "date": "2027-03-31",
+          "text": "Deadline for students entering their first year of college",
+          "sources": [
+            {
+              "text": "Open date: February 8, 2027 Deadline: March 31, 2027",
+              "url": "https://swe.org/apply-for-a-swe-scholarship/",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": [
           "any",
@@ -6267,9 +6683,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2026-10-29T14:00",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "2027 Fellowship Application Deadline October 29, 2026 at 2 pm ET",
+        "url": "https://pdsoros.org/application-process/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": [
@@ -6432,7 +6853,21 @@
       "deadline": null,
       "deadline_type": "unknown",
       "deadline_source": null,
-      "other_dates": [],
+      "other_dates": [
+        {
+          "type": "external",
+          "date": null,
+          "text": "The 2026 competition closed April 26, 2026; 2027 dates are not posted",
+          "sources": [
+            {
+              "text": "Competition closes: April 26, 2026",
+              "url": "https://www.oscars.org/saa/apply",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": [
           "any"
@@ -6504,7 +6939,21 @@
       "deadline": null,
       "deadline_type": "unknown",
       "deadline_source": null,
-      "other_dates": [],
+      "other_dates": [
+        {
+          "type": "external",
+          "date": null,
+          "text": "March 31 each year",
+          "sources": [
+            {
+              "text": "The application has to be submitted by March 31.",
+              "url": "https://www.sbsny.org/scholarships/scholarship-faq",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": [
           "any",
@@ -6665,7 +7114,21 @@
       "deadline": null,
       "deadline_type": "unknown",
       "deadline_source": null,
-      "other_dates": [],
+      "other_dates": [
+        {
+          "type": "external",
+          "date": null,
+          "text": "February 1 each year",
+          "sources": [
+            {
+              "text": "the deadline is February 1st each year",
+              "url": "https://www.roothbertfund.org/scholarships",
+              "from": "official-site",
+              "checked": "2027-01-01"
+            }
+          ]
+        }
+      ],
       "class_years": {
         "value": [
           "any",
@@ -6724,6 +7187,11 @@
           "type": "link",
           "priority": "high",
           "text": "The title links back to the awards list itself, so students cannot reach the award. A hidden older section of the same page has an address on roothbertfund.org. What is the right link?"
+        },
+        {
+          "type": "confirm",
+          "priority": "normal",
+          "text": "The deadline comes from roothbertfund.org. The award has no official link yet. Should we add that one?"
         }
       ],
       "source_url": "https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards",
@@ -6746,9 +7214,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2027-03-15",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "there is one application deadline: March 15th, 2027",
+        "url": "https://www.bridgingfoundation.org/scholarships",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [
         {
           "type": "unspecified",
@@ -7037,9 +7510,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2027-01-15",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "The application deadline is January 15, 2027 for awards beginning in early August 2027",
+        "url": "https://pg.usembassy.gov/ussp-scholarship-program/",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": [
@@ -7115,9 +7593,14 @@
           }
         ]
       },
-      "deadline": null,
-      "deadline_type": "unknown",
-      "deadline_source": null,
+      "deadline": "2027-01-15",
+      "deadline_type": "external",
+      "deadline_source": {
+        "text": "15 November 2026–15 January 2027",
+        "url": "https://www.fulbright.at/programs/in-austria/teaching-assistants/grant-details/us-teaching-assistant-program",
+        "from": "official-site",
+        "checked": "2027-01-01"
+      },
       "other_dates": [],
       "class_years": {
         "value": [
