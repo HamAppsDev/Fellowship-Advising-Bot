@@ -150,9 +150,9 @@ function awardPage(a) {
       a.official_url ? h('li', {}, link(a.official_url, a.link_problem ? "Link on Hamilton's list" : LINK.official, `for ${a.name}`), a.link_problem ? ' (may not open the right page)' : '') : null, h('li', {}, link(RECIPIENTS_PAGE, 'Hamilton students who have won'))),
       h('details', {}, h('summary', {}, 'Exact wording and sources'), sources(a)), h('p', { class: 'note' }, `Data last checked on ${plainDate(data.meta.last_checked)}. Confirm details before you rely on them.`)]];
   const id = title => `part-${title.split(' ')[0].toLowerCase()}`;
-  return [h('div', { class: 'award-top' }, h('div', { class: 'col' }, h('h1', { tabindex: '-1', id: 'page-title' }, a.name))),
-    h('nav', { class: 'jump', 'aria-label': 'On this page' }, h('ul', { class: 'col' }, sections.map(([t]) => h('li', {}, h('a', { href: `#${id(t)}`, onclick: jump }, t))))),
-    h('div', { class: 'col' }, sections.map(([t, ...body]) => h('section', { id: id(t), tabindex: '-1', 'aria-labelledby': `${id(t)}-title` }, h('h2', { id: `${id(t)}-title` }, t), body)))];
+  return [h('div', { class: 'band' }, h('div', { class: 'wrap' }, h('h1', { tabindex: '-1', id: 'page-title' }, a.name))),
+    h('nav', { class: 'jump', 'aria-label': 'On this page' }, h('ul', { class: 'wrap' }, sections.map(([t]) => h('li', {}, h('a', { href: `#${id(t)}`, onclick: jump }, t))))),
+    h('div', { class: 'wrap' }, sections.map(([t, ...body]) => h('section', { id: id(t), tabindex: '-1', 'aria-labelledby': `${id(t)}-title` }, h('h2', { id: `${id(t)}-title` }, t), body)))];
 }
 // The menu on an award page. It scrolls without touching the address bar, where awards never appear.
 let picked = null; // a chosen link stays marked until the student scrolls again by hand
@@ -325,20 +325,20 @@ function download(name, type, text) {
 function savedPage() {
   const rows = data.awards.filter(a => shortlist.has(a.id)).map(a => evaluate(a, profile, ctx())).sort(byDeadline), awards = rows.map(r => r.award), events = calendarEvents(awards, new Date());
   const button = (text, onclick) => h('button', { type: 'button', onclick }, text);
-  return ['Saved awards', [back(), h('div', { class: 'mast' }, h('h1', { tabindex: '-1', id: 'page-title' }, 'Saved awards')),
-    h('p', { class: 'small noprint saved-note' }, "You're a guest. Saved awards are kept only in this browser on this device. Login isn't available yet."),
+  return ['Saved awards', [h('div', { class: 'band' }, h('div', { class: 'wrap' }, back(), h('h1', { tabindex: '-1', id: 'page-title' }, 'Saved awards'))),
+    h('div', { class: 'wrap' }, h('p', { class: 'small noprint saved-note' }, "You're a guest. Saved awards are kept only in this browser on this device. Login isn't available yet."),
     !rows.length ? h('p', {}, 'Nothing saved yet. Press the star on any award to keep it here.') : [
       h('div', { class: 'actions noprint' }, button('Print', () => print()), events.length ? button(`Add ${plural(events.length, 'date')} to calendar`, () => download('fellowship-deadlines.ics', 'text/calendar;charset=utf-8', makeIcs(awards, new Date()))) : null,
         button('Download as text', () => download('saved-fellowships.txt', 'text/plain;charset=utf-8', shortlistText(rows, profile, {}, data.meta, new Date()))),
         button('Clear saved awards', () => { if (!confirm('Remove every award from your saved list?')) return; shortlist.clear(); keepSaved(); paintSaved(); toast('Your saved list is empty.'); $('#page-title').focus({ preventScroll: true }); })),
-      h('h2', { class: 'sr' }, 'Your saved fellowships'), h('div', { class: 'cols', 'aria-hidden': 'true' }, ['Fellowships', 'Eligibility', 'Purpose', 'Application Process'].map(t => h('span', {}, t))), h('ul', { class: 'rows' }, rows.map(row))]].flat()];
+      h('h2', { class: 'sr' }, 'Your saved fellowships'), h('div', { class: 'cols', 'aria-hidden': 'true' }, ['Fellowships', 'Eligibility', 'Purpose', 'Application Process'].map(t => h('span', {}, t))), h('ul', { class: 'rows' }, rows.map(row))])]];
 }
 
 // ---------- Site pages ----------
 const CONTACT = 'it.admin@hamapps.dev', UPDATED = 'January 2, 2027';
 const mail = () => h('a', { href: `mailto:${CONTACT}?subject=Fellowship%20Finder` }, CONTACT), list = (...items) => h('ul', {}, items.map(t => h('li', {}, t)));
 const part = (title, ...body) => h('section', {}, h('h2', {}, title), body), p = (...kids) => h('p', {}, kids);
-const sitePage = (title, ...body) => [title, [back(), h('div', { class: 'mast' }, h('h1', { tabindex: '-1', id: 'page-title' }, title)), h('div', { class: 'body text' }, h('p', { class: 'small' }, `Last updated: ${UPDATED}`), body)]];
+const sitePage = (title, ...body) => [title, [h('div', { class: 'band' }, h('div', { class: 'wrap' }, back(), h('h1', { tabindex: '-1', id: 'page-title' }, title))), h('div', { class: 'wrap' }, h('div', { class: 'body text' }, h('p', { class: 'small' }, `Last updated: ${UPDATED}`), body))]];
 const checkedLine = () => { const n = data.awards.filter(a => a.verified).length; return n === data.awards.length ? 'The fellowships office has checked every award.' : n ? `The fellowships office has checked ${n} of ${data.awards.length} awards so far.` : "This is a draft. The fellowships office hasn't checked the award information yet."; };
 const SITE_PAGES = {
   saved: savedPage,
