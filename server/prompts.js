@@ -1,6 +1,7 @@
 // What the model is told. It is given public award data and the typed text, and must reply by filling in a form
 // (a "tool"). It never writes words that students see, so it cannot invent a date, an answer or an essay.
 import { TAG_LABEL, classText, citizenshipText, gpaText, fieldText } from '../site/match.js';
+import { plainDate } from '../site/format.js';
 import { TOPICS, KINDS } from '../site/ai.js';
 import { MAX_AWARDS } from './config.js';
 
@@ -16,8 +17,8 @@ export function goalsPrompt(text) {
     tool: { name: 'choose_tags', description: 'Record the matching purpose tags.', schema: { type: 'object', properties: { tags: list(Object.keys(TAG_LABEL), 'Matching tags, best first.') }, required: ['tags'] } },
   };
 }
-// Dates are left out on purpose: the site always takes them from the data file.
-export const catalogLine = a => [`${a.id} | ${a.name} | ${a.description}`, `Class years: ${classText(a) || 'not stated'}`, `Citizenship: ${citizenshipText(a) || 'not stated'}`, `Minimum GPA: ${gpaText(a) || 'not stated'}`, `Field: ${fieldText(a) || 'not stated'}`,
+// Everything a search could be about, for every award. The model uses it only to pick: the site shows facts from the data file.
+export const catalogLine = a => [`${a.id} | ${a.name} | ${a.description}`, `Class years: ${classText(a) || 'not stated'}`, `Citizenship: ${citizenshipText(a) || 'not stated'}`, `Minimum GPA: ${gpaText(a) || 'not stated'}`, `Field: ${fieldText(a) || 'not stated'}`, `Purpose: ${a.purpose_tags.map(t => TAG_LABEL[t]).join(', ')}`, `Campus nomination: ${a.nomination_required.value}`, `Deadline: ${a.deadline ? plainDate(a.deadline) : 'not stated'}`,
   a.other_requirements.length ? `Requirements: ${a.other_requirements.map(r => r.text).join('; ')}` : 'Requirements: none stated'].join(' | ');
 
 export function askPrompt(text, awards) {
@@ -28,7 +29,7 @@ Use only the award list below, never your own knowledge.
 
 Topics:
 - description: what the award is, what it pays for, how much, where, how long
-- deadline: any date or timing question, including early campus steps and forms. Dates are left out of the list below, but the tool has them
+- deadline: any date or timing question, including early campus steps and forms.
 - nomination: whether Hamilton must nominate the student
 - class_year: who can apply by year or graduation status
 - citizenship: citizenship, nationality or residency
@@ -43,8 +44,8 @@ Kinds ("kind" must be one of these nine words, never a topic):
 - eligibility: it asks whether this student qualifies. Also give the award and the topics to check
 - chances: it asks how likely someone is to win, or which award is easiest
 - essay: it asks for an essay, statement, letter or edits to one
-- browse: it asks which awards fit a condition, or for any list across many awards. If it names a field, subject, place or purpose, pick every award that fits that, up to ${MAX_AWARDS}. If it names only a class year, month, deadline or citizenship, give no award IDs, because the tool has filters for those
-- goal: the student says what they want to do, study or work on, such as a research subject, and names no award. Pick every award whose description and field allow that subject, closest first, up to ${MAX_AWARDS}. Include both awards for current undergraduates and awards for after graduation, whatever year the student is in, because the tool checks who can apply. A narrow subject counts as part of its wider field, so a kind of animal counts as biology. Skip awards limited to other subjects. Give no topics
+- browse: it asks which awards fit a condition, or for any list across many awards. Check every award in the list against the condition, such as a class year, citizenship, deadline month, field, place or purpose, and pick all that fit, up to ${MAX_AWARDS}. "Any class year" includes every undergraduate year. Skip awards that say "not stated" for what is asked. Give no award IDs only if it asks for every award with no condition
+- goal: the student says what they want to do, study or work on, such as a research subject, and names no award. Pick every award whose description and field allow that subject, closest first, up to ${MAX_AWARDS}. Include both awards for current undergraduates and awards for after graduation, unless the student names their class year. Then pick only awards open to that year. A narrow subject counts as part of its wider field, so a kind of animal counts as biology. Skip awards limited to other subjects. Give no topics
 - off_topic: anything else. Something a student wants to study, research or do is a goal, not off_topic
 
 If a question describes an activity and place without naming an award, such as teaching in a certain country, read the descriptions, pick the awards that fit, and use "answer" with the description topic.

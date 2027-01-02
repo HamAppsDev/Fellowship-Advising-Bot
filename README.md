@@ -41,10 +41,10 @@ The AI boxes are off on your computer, and on for the preview. To see them here 
 
 ## How the page works
 
-The AI search sits on top, with filters and every award below. Both narrow the same list. A student:
+The AI search sits on top, with filters and every award below. They are used one at a time: a search clears the filters, and picking a filter ends the search. A student:
 
 1. Tells the AI what they want to do, types part of an award's name, or scrolls the list. The AI only filters the list: it writes nothing. The soonest deadlines come first, and awards that have closed for this cycle are in a "Past deadlines" menu at the end.
-2. Picks a year, citizenship, GPA range, purpose or application process to narrow it further. Each choice also shows inside the search box, and none is sent to the AI. Everything is optional. Awards that probably don't fit move to the end, with the reason.
+2. Picks a year, citizenship, GPA range, purpose or application process instead, to narrow the list without the AI. None of it is sent to the AI. Everything is optional. Awards that probably don't fit move to the end, with the reason.
 3. Opens an award to see its own page, with a menu that jumps to About, Who can apply, Deadline, How to apply and Links.
 4. Saves awards with the star, then opens them from the Guest icon at the top to print them or add the dates to a calendar. Saved awards are kept in that browser on that device, with no login or database. Nothing else a student picks is kept.
 
@@ -52,17 +52,17 @@ Terms and Privacy have their own pages, linked at the bottom. Until the fellowsh
 
 The look uses Hamilton's blue and buff. Hamilton's own font, Mallory, is licensed to the college, so the site uses Commissioner, a free font (`site/commissioner-license.txt`).
 
-One box handles search and questions. Typing part of an award's name finds it in the browser, for free. Only other searches go to the AI, which returns up to 30 awards. A class year in a search, such as "research as a junior", also sets that filter.
+One box handles search and questions. Typing part of an award's name finds it in the browser, for free. Only other searches go to the AI, which reads every award and returns up to 60. The filters play no part in a search.
 
 Each search starts fresh. If the AI is off, everything else still works.
 
 ## How the AI help works
 
-A student can ask a question such as "When is the Goldwater due?" The AI only picks which awards and which stored facts fit. Our code then shows those facts from the award data, so the AI never writes a date, a rule or an essay. A goal such as "I want to do black hole research" gets a recommendation: the AI picks awards on that subject, then the browser sorts them into what to apply for now, what suits later and what is out of reach, with the reason for each. Questions that ask for a list, such as "What is there for sophomores?", set the year on the page and show the full matching list, because a few awards picked by the AI could look like the full list.
+A student can ask a question such as "When is the Goldwater due?" The AI only picks which awards and which stored facts fit. Our code then shows those facts from the award data, so the AI never writes a date, a rule or an essay. A goal such as "I want to do black hole research" shows the awards the AI picked on that subject, soonest deadline first. Questions that ask for a list, such as "What is there for sophomores?", are also answered by the AI's picks, so a long list can miss an award.
 
 - **Model:** gpt-oss-120b, an open-weight OpenAI model, run by Amazon Bedrock in Ohio (`us-east-2`).
 - **Privacy:** personal details such as emails and GPAs are removed first. The AI turns itself off unless Amazon's data retention setting is "none".
-- **Cost:** about $0.0013 a question. The AI stops at $10 a month or 300 questions a day, whichever comes first. $10 covers roughly 7,500 questions.
+- **Cost:** about $0.0015 a question (estimated). The AI stops at $10 a month or 300 questions a day, whichever comes first. $10 covers roughly 6,500 questions.
 
 ## What's in each folder
 

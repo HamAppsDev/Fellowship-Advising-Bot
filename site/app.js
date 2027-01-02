@@ -191,23 +191,24 @@ const YEAR = {
 const CITIZEN = { us: 'U.S. citizen', pr: 'U.S. permanent resident', other: 'Citizen of another country' };
 
 // ---------- Filters ----------
-// Each filter also shows as a tag inside the AI box, and can be removed from either place.
+// The filters and the search are used one at a time. Picking a filter ends the search, and searching clears the filters,
+// so the list always shows exactly what one of them found. Filters are never sent to the AI.
+const resetFilters = () => { profile = emptyProfile(); process = ''; };
 let process = '';
 const refresh = announce => { drawFilters(); drawResults(announce); };
 function drawFilters() {
-  const changed = () => refresh(true), year = YEAR.get(), purpose = PURPOSE.get(), group = (label, list) => list.length ? h('optgroup', { label }, list.map(([v, t]) => h('option', { value: v }, t))) : null;
+  const changed = () => clearSearch(), year = YEAR.get(), purpose = PURPOSE.get(), group = (label, list) => list.length ? h('optgroup', { label }, list.map(([v, t]) => h('option', { value: v }, t))) : null;
   const chip = (to, [text, off]) => h('button', { type: 'button', class: 'chip', onclick: () => { off(); changed(); $(to).focus({ preventScroll: true }); } }, text, h('span', { class: 'sr' }, ', remove filter'), h('span', { class: 'x', 'aria-hidden': 'true' }, '×'));
   const eligibility = [...profile.citizenship.map(k => [CITIZEN[k], () => { profile.citizenship = profile.citizenship.filter(x => x !== k); }]), ...(profile.gpa ? [[`GPA ${GPA_LABEL[profile.gpa]}`, () => { profile.gpa = null; }]] : [])];
-  const active = [...(year ? [[YEAR.options.find(o => o[0] === year)[1], () => YEAR.set('')]] : []), ...eligibility, ...(purpose ? [[TAG_LABEL[purpose], () => PURPOSE.set('')]] : []), ...(process ? [[NOMINATION[process], () => { process = ''; }]] : [])];
   $('#chips').replaceChildren(...eligibility.map(x => chip('#elig', x)));
-  $('#top-chips').replaceChildren(h('span', {}, 'Filters:'), ...active.map(x => chip('#ask', x))); $('#top-chips').hidden = !active.length; $('#examples').hidden = !ai.on || active.length > 0;
   $('#elig').replaceChildren(...[h('option', { value: '' }, eligibility.length ? 'Add another' : '- Any -'), group('Citizenship', Object.entries(CITIZEN).filter(([k]) => !profile.citizenship.includes(k)).map(([k, t]) => [`cit:${k}`, t])),
     group('GPA', Object.entries(GPA_LABEL).filter(([k]) => k !== profile.gpa).map(([k, t]) => [`gpa:${k}`, t]))].filter(Boolean));
   $('#elig').onchange = e => { const [kind, v] = e.target.value.split(/:(.*)/); ({ cit: () => { profile.citizenship = Object.keys(CITIZEN).filter(k => k === v || profile.citizenship.includes(k)); }, gpa: () => { profile.gpa = v; } })[kind]?.(); changed(); };
   const fill = (id, list, value, set) => { const s = $(id); s.replaceChildren(...[['', '- Any -'], ...list].map(([v, t]) => h('option', { value: v, selected: v === value }, t))); s.onchange = e => { set(e.target.value); changed(); }; };
   fill('#year', YEAR.options, year, YEAR.set); fill('#goal', PURPOSE.options, purpose, PURPOSE.set); fill('#process', Object.entries(NOMINATION), process, v => { process = v; });
-  $('#clear').hidden = !(active.length || found);
-  $('#clear').onclick = () => { profile = emptyProfile(); process = ''; clearSearch(); $('#ask').focus({ preventScroll: true }); };
+  $('#clear').textContent = found ? 'Clear search' : 'Clear filters';
+  $('#clear').hidden = !(year || purpose || process || eligibility.length || found);
+  $('#clear').onclick = () => { resetFilters(); clearSearch(); $('#ask').focus({ preventScroll: true }); };
 }
 // The browser's Back button closes an open page. Site pages have their own address, such as #privacy; awards and choices never go in the address bar.
 addEventListener('popstate', e => {
@@ -239,23 +240,9 @@ function drawResults(announce) {
 
 // ---------- Search ----------
 // The AI only narrows the list below. It picks awards; every fact shown, and who each award might fit, comes from the award data and the matching rules.
-let found = null, said = null; // found: ids from the search, or null for every award. said: filters set from the words of a search
-const SAID = { 'first-year': /first[- ]?years?\b|freshm[ae]n/i, sophomore: /sophomores?/i, junior: /juniors?\b/i, senior: /seniors?\b/i };
+let found = null; // ids from the search, or null for every award
 const SENTENCE = /^(i|i['’]?m|i['’]?d|im|what|when|where|which|who|how|can|could|does|do|is|are|am|any|show|find|list|want|looking|something)\b/i;
 const note = (...t) => { $('#search-note').hidden = !t.length; $('#search-note').replaceChildren(...t); };
-// "research as a junior" also picks Junior under Class Year. No AI is involved. A new search takes it back, unless the student has changed it.
-function readFilters(q) {
-  const years = Object.keys(SAID).filter(k => SAID[k].test(q)), abroad = /international students?/i.test(q), before = { year: YEAR.get(), citizenship: profile.citizenship };
-  if (years.length !== 1 && !abroad) return;
-  if (years.length === 1) YEAR.set(years[0]);
-  if (abroad) profile.citizenship = ['other'];
-  said = { before, year: YEAR.get(), citizenship: profile.citizenship };
-}
-function undoFilters() {
-  if (said?.year !== said?.before.year && YEAR.get() === said.year) YEAR.set(said.before.year);
-  if (said && profile.citizenship === said.citizenship) profile.citizenship = said.before.citizenship;
-  said = null;
-}
 // Part of a name or a topic filters the list as it is typed, in the browser.
 function byName(q) {
   const words = q.toLowerCase().split(/[^a-z0-9.'-]+/).filter(Boolean); if (q.length < 3 || !words.length || words.length > 4 || q.includes('?') || SENTENCE.test(q)) return [];
@@ -272,27 +259,27 @@ const REPLY = {
 let clearSearch = () => {};
 function setUpAsk() {
   const box = $('#ask'), busy = on => document.body.classList.toggle('busy', on); let turn = 0; // only the newest search may change the page
-  const stop = () => { turn++; busy(false); undoFilters(); note(); };
+  const stop = () => { turn++; busy(false); note(); };
   // If the results are off screen, as on a phone, move to them.
-  const show = ids => { found = ids.length ? new Set(ids) : null; refresh(true); const y = $('#cards').getBoundingClientRect().top; if (y < 0 || y > innerHeight - 140) $('.count').scrollIntoView(); };
+  const show = (ids, failed) => { if (!failed) resetFilters(); found = ids.length ? new Set(ids) : null; refresh(true); const y = $('#cards').getBoundingClientRect().top; if (y < 0 || y > innerHeight - 140) $('.count').scrollIntoView(); };
   clearSearch = () => { stop(); found = null; box.value = ''; refresh(true); };
   async function send() {
     const q = box.value.trim(); if (q.length < 3) { say('Type a name or what you want to do first.'); return box.focus(); }
     stop(); const mine = turn, named = byName(q); if (named.length) return show(named.map(a => a.id));
     if (!ai.on) { found = null; refresh(); return note('No award matches that. Try part of its name.'); }
     busy(true); say('Searching.'); const r = await askAi('ask', q); if (mine !== turn) return; busy(false);
-    const ids = knownOnly(r.award_ids, data.awards.map(a => a.id)); readFilters(q); show(ids);
-    const topics = knownOnly(r.topics, TOPICS), text = r.error ? [AI_ERROR[r.error]] : REPLY[r.kind] ? REPLY[r.kind]() : ids.length || said ? [] : r.kind === 'answer' && topics.includes('nomination') ? [NOMINATION_MEANS] : [r.kind === 'browse' ? 'Every award is listed below. Use the filters to narrow it down.' : 'The AI found no match, so every award is listed. Try other words.'];
+    const ids = knownOnly(r.award_ids, data.awards.map(a => a.id)); show(ids, r.error);
+    const topics = knownOnly(r.topics, TOPICS), text = r.error ? [AI_ERROR[r.error]] : REPLY[r.kind] ? REPLY[r.kind]() : ids.length ? [] : r.kind === 'answer' && topics.includes('nomination') ? [NOMINATION_MEANS] : [r.kind === 'browse' ? 'Every award is listed below.' : 'The AI found no match, so every award is listed. Try other words.'];
     if (r.removed?.length) text.push(` Before sending, we removed what looked like: ${join(r.removed)}.`);
     if (text.length) note(...text);
   }
   box.maxLength = MAX_TEXT;
-  box.addEventListener('input', () => { stop(); const q = box.value.trim(), named = byName(q); found = named.length ? new Set(named.map(a => a.id)) : null; refresh(); if (named.length) say(`${plural(named.length, 'award')} ${named.length === 1 ? 'matches' : 'match'}.`); else if (q.length > 2) note(ai.on ? 'Press Enter to search with AI.' : 'No award matches that. Try part of its name.'); });
+  box.addEventListener('input', () => { stop(); const q = box.value.trim(), named = byName(q); if (named.length) resetFilters(); found = named.length ? new Set(named.map(a => a.id)) : null; refresh(); if (named.length) say(`${plural(named.length, 'award')} ${named.length === 1 ? 'matches' : 'match'}.`); else if (q.length > 2) note(ai.on ? 'Press Enter to search with AI.' : 'No award matches that. Try part of its name.'); });
   document.querySelectorAll('#examples button').forEach(b => b.addEventListener('click', () => { box.value = b.textContent; box.focus({ preventScroll: true }); send(); }));
   $('#ask-form').addEventListener('submit', e => { e.preventDefault(); send(); });
 }
 function paintAsk() {
-  $('#ask-area').classList.toggle('ai', ai.on); $('#examples').hidden = !ai.on || !$('#top-chips').hidden;
+  $('#ask-area').classList.toggle('ai', ai.on); $('#examples').hidden = !ai.on;
   $('#ask-go .sr').textContent = 'Search'; $('#ask-label').textContent = ai.on ? "Ask AI: say what you want to do, or type an award's name" : 'Search fellowships by name';
   $('#hero-note').textContent = `Hamilton lists ${data.awards.length} fellowships and scholarships. ${ai.on ? 'Tell the AI what you want to do' : 'Search by name'}, or browse them all below.`;
   $('#ask').placeholder = ai.on ? 'Ask AI' : 'Search by name';
@@ -339,7 +326,7 @@ const SITE_PAGES = {
       'We never ask for your name, email or student ID, and every filter is optional, including GPA.', 'Refreshing or closing the page clears the choices you picked.', 'Awards you save are kept in this browser, on this device, so they are still there when you come back. Only the list of awards is kept, never your year, citizenship or GPA. Anyone who uses the same browser can see it. To erase it, click the Guest icon at the top and press Clear saved awards, or clear your browser data.',
       'There are no accounts, cookies or visitor tracking.',
       'If you print or download your saved awards, that copy is yours. Your GPA range and citizenship are left out.')),
-    part('AI help', ai.on ? list('AI help is on. When you search for something other than an award’s name, what you typed is sent to an AI model run by Amazon Web Services. The filters you pick are never sent, even though they show inside the search box.',
+    part('AI help', ai.on ? list('AI help is on. When you search for something other than an award’s name, what you typed is sent to an AI model run by Amazon Web Services. The AI search doesn’t use the filters, and the filters you pick are never sent.',
       "We don't save what you type, and the AI service is set not to keep it. Amazon's one stated exception is content its systems flag as possible child sexual abuse material.",
       'Before sending, we remove what looks like an email address, phone number, ID number or GPA. That can miss things, so leave out personal details.', 'You never have to use it. Everything else works without it.')
       : p('AI help is off, so nothing you type is sent to an AI.')),

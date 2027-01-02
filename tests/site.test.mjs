@@ -51,14 +51,14 @@ test('awards with past deadlines are in their own menu, which stays open when a 
   await page.waitForTimeout(100); await page.selectOption('#goal', 'research'); assert.equal(await menu.locator('.row').first().isVisible(), true); await menu.locator('.open').first().click(); await page.waitForSelector('#page:not([hidden])'); await page.goBack(); await page.waitForSelector('#app:not([hidden])'); assert.equal(await menu.locator('.row').first().isVisible(), true); assert.deepEqual(page.problems, []);
 });
 
-test('filters narrow the list, and show in the AI box, where they can also be removed', async () => {
+test('filters narrow the list, and can be removed one at a time or together', async () => {
   const page = await open(), tags = id => page.locator(`${id} .chip`).evaluateAll(l => l.map(c => c.firstChild.textContent)); await page.selectOption('#year', 'junior'); await pick(page, 'cit:us'); await page.selectOption('#goal', 'research'); await page.selectOption('#process', 'no');
-  assert.deepEqual(await tags('#top-chips'), ['Junior', 'U.S. citizen', 'Research', 'No nomination needed']); assert.deepEqual(await tags('#chips'), ['U.S. citizen']);
-  await page.locator('#top-chips .chip').last().click(); assert.equal(await page.locator('#process').inputValue(), ''); assert.equal(await page.evaluate(() => document.activeElement.id), 'ask');
+  assert.deepEqual(await tags('#chips'), ['U.S. citizen']);
+  await page.selectOption('#process', '');
   assert.match(await count(page), /^\d+ fellowships might fit you/); const few = Number((await count(page)).match(/^\d+/)[0]); assert.ok(few > 0 && few < 25); assert.equal(await page.locator('#cards > .rows .row, .past-list .row').count(), few);
   assert.match(await row(page, 'International Summer').innerText(), /Looks like you can apply/); assert.match(await page.locator('.nofit').innerText(), /probably don't fit[\s\S]*Goldwater/); assert.match(await row(page, 'Goldwater').innerText(), /Closed, and you'd be past it next year/); assert.match(await row(page, 'Spencer').innerText(), /For graduate students/);
-  await page.locator('#top-chips .chip').first().click(); assert.equal(await page.locator('#year').inputValue(), ''); await pick(page, 'cit:other'); await page.locator('#chips .chip', { hasText: 'U.S. citizen' }).click(); assert.deepEqual(await tags('#top-chips'), ['Citizen of another country', 'Research']); assert.match(await page.locator('.nofit').innerText(), /Not open to your citizenship/);
-  await tap(page, 'Clear filters'); await page.selectOption('#process', 'yes'); assert.ok((await page.locator('.row').allTextContents()).every(t => /Nomination required/.test(t))); await tap(page, 'Clear filters'); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#clear').isVisible(), false); assert.equal(await page.locator('#top-chips').isVisible(), false);
+  await page.selectOption('#year', ''); await pick(page, 'cit:other'); await page.locator('#chips .chip', { hasText: 'U.S. citizen' }).click(); assert.deepEqual(await tags('#chips'), ['Citizen of another country']); assert.match(await page.locator('.nofit').innerText(), /Not open to your citizenship/);
+  await tap(page, 'Clear filters'); await page.selectOption('#process', 'yes'); assert.ok((await page.locator('.row').allTextContents()).every(t => /Nomination required/.test(t))); await tap(page, 'Clear filters'); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#clear').isVisible(), false);
   assert.deepEqual(await page.locator('#elig optgroup').evaluateAll(l => l.map(g => g.label)), ['Citizenship', 'GPA']); assert.deepEqual(page.problems, []);
 });
 
@@ -71,12 +71,12 @@ test('Back steps through the pages, then returns to the same place in the list',
 test('typing part of a name filters the list right away, without any AI', async () => {
   const page = await open(); await page.fill('#ask', 'fulbright'); assert.ok(await page.locator('.row').count() > 1); assert.ok((await page.locator('.row').allTextContents()).every(t => /fulbright/i.test(t)));
   await page.fill('#ask', 'goldwater'); assert.match(await count(page), /^1 matching fellowship\./); assert.equal(await row(page, 'Goldwater').isVisible(), true, 'a match with a past deadline is not hidden in its menu'); await page.fill('#ask', ''); assert.equal(await page.locator('.past-list .row').first().isVisible(), false);
-  await page.fill('#ask', 'udall'); await row(page, 'Udall').locator('.open').click(); assert.equal(await page.evaluate(() => document.activeElement.id), 'page-title'); await page.goBack(); assert.match(await count(page), /^1 matching/); await tap(page, 'Clear filters'); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#ask').inputValue(), '');
+  await page.fill('#ask', 'udall'); await row(page, 'Udall').locator('.open').click(); assert.equal(await page.evaluate(() => document.activeElement.id), 'page-title'); await page.goBack(); assert.match(await count(page), /^1 matching/); await tap(page, 'Clear search'); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#ask').inputValue(), '');
   await page.fill('#ask', 'zzzz'); await page.keyboard.press('Enter'); assert.match(await page.locator('#search-note').innerText(), /No award matches/); assert.match(await count(page), /^78 /); assert.equal(await page.locator('#ask-go').innerText(), 'Search'); assert.deepEqual(page.problems, []);
 });
 
 test('an award page has everything: rules, steps, dates and links', async () => {
-  const page = await open(); await page.selectOption('#year', 'sophomore'); await pick(page, 'cit:us'); const text = await openAward(page, 'udall');
+  const page = await open(); await page.selectOption('#year', 'sophomore'); await pick(page, 'cit:us'); await row(page, 'Udall').locator('.open').click(); await page.waitForSelector('#page:not([hidden])'); const text = await page.locator('#page').innerText();
   assert.match(text, /About[\s\S]*Purpose: Public service, Money for college\s+Who can apply[\s\S]*Class year\s+✓[\s\S]*Sophomores and juniors\s+You'll be a sophomore at the deadline[\s\S]*Citizenship\s+✓[\s\S]*U\.S\. citizens and permanent residents[\s\S]*Minimum GPA\s+Not listed/);
   assert.match(text, /Requirements[\s\S]*Helpful to have[\s\S]*Deadline\s+Wednesday, February 3, 2027 at noon Eastern\s+Intent to apply due on campus: 40 days left\.\s+This is an early step[\s\S]*How to apply\s+Meet with Melissa Welshans\.[\s\S]*Book a meeting with Melissa Welshans[\s\S]*Send your intent to apply by Wednesday, February 3, 2027 at noon Eastern\.[\s\S]*full campus application by Wednesday, February 17, 2027[\s\S]*Links/);
   assert.match(await page.locator('#page .button').getAttribute('href'), /starfish/); assert.equal(await page.locator('#page').getByRole('link', { name: /Hamilton students who have won/ }).getAttribute('href'), 'https://www.hamilton.edu/academics/centers/fellowships/recipients/home');

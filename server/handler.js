@@ -9,9 +9,7 @@ import { MAX_AWARDS, MAX_BODY, MAX_OUTPUT_TOKENS, cost } from './config.js';
 const reply = (status, body) => ({ status, body });
 const TAGS = Object.keys(TAG_LABEL);
 
-// "What fellowships are there for sophomores?" asks for a list. When it is about a class year, a date or citizenship, a few awards
-// picked by the AI could pass for the whole list, so unless the question names one of them, the site's own filters and order are used instead.
-const FILTERED = /\b(first[- ]?years?|freshm[ae]n|sophomores?|juniors?|seniors?|due|deadlines?|january|february|march|april|(in|by|before) may|june|july|august|september|october|november|december|international students?)\b/i;
+// "What fellowships are there for sophomores?" asks for a list, even when the model files its picks under another kind.
 const LIST = /\b(what|which|any|all|every|list|show|find|other|more)\b.*\b(fellowships|scholarships|awards|grants|programs|opportunities|everything)\b|\beverything\b/i;
 const COMMON = new Set('fellowship fellowships scholarship scholarships award awards grant grants program programs opportunities student students international national foundation fund graduate undergraduate research study science education public service summer society american united states annual college year special prize with from that this what which have'.split(' '));
 const words = s => s.toLowerCase().match(/[a-z]{3,}/g) || [];
@@ -48,10 +46,10 @@ export function createHandler({ enabled, demo = false, model, prices, gate, limi
       // The model sometimes puts a topic, such as "deadline", where the kind goes. That means "answer with this topic".
       if (TOPICS.includes(form.kind)) { form.topics = [form.kind, ...(Array.isArray(form.topics) ? form.topics : [])]; form.kind = 'answer'; }
       if (!KINDS.includes(form.kind)) return reply(502, { error: 'failed' });
-      let award_ids = knownOnly(form.award_ids, ids).slice(0, MAX_AWARDS); const topics = knownOnly(form.topics, TOPICS);
+      const award_ids = knownOnly(form.award_ids, ids).slice(0, MAX_AWARDS); const topics = knownOnly(form.topics, TOPICS);
       let kind = form.kind;
       if (kind === 'browse' && !award_ids.length && GOAL.test(text) && !LIST.test(text)) kind = 'goal';
-      if (['answer', 'not_in_data', 'no_such_award'].includes(kind) && wantsList(text, awards.filter(a => award_ids.includes(a.id)))) { kind = 'browse'; if (FILTERED.test(text)) award_ids = []; }
+      if (['answer', 'not_in_data', 'no_such_award'].includes(kind) && wantsList(text, awards.filter(a => award_ids.includes(a.id)))) kind = 'browse';
       if (GOAL.test(text) && award_ids.length && !names(text, awards.filter(a => award_ids.includes(a.id))) && (['not_in_data', 'no_such_award', 'browse', 'off_topic'].includes(kind) || kind === 'answer' && topics.every(t => t === 'description'))) kind = 'goal';
       if (kind === 'answer' && !award_ids.length && !topics.includes('nomination')) kind = 'no_such_award';
       if (kind === 'answer' && !topics.length) kind = 'not_in_data';

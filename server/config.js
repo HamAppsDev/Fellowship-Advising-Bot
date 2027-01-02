@@ -5,8 +5,8 @@ export const MODELS = {
   'gpt-oss-120b': { id: 'openai.gpt-oss-120b', input: 150, output: 600 },
 };
 export const DEFAULT_MODEL = 'gpt-oss-120b';
-export const MAX_AWARDS = 30; // the most awards one search can return
-export const MAX_OUTPUT_TOKENS = 1200; // room for that many ids, plus the model's short private reasoning, which also counts
+export const MAX_AWARDS = 60; // the most awards one search can return
+export const MAX_OUTPUT_TOKENS = 2500; // room for that many ids, plus the model's short private reasoning, which also counts
 export const MAX_BODY = 4000;
 
 export function chooseModel(name = DEFAULT_MODEL) {

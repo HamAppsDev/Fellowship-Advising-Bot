@@ -85,7 +85,7 @@ If the billing backup triggers, detach the `StopPolicy` from the function's role
 
 ## What it costs
 
-A question costs about $0.0013, or roughly $1.30 per 1,000 questions, so $10 covers about 7,500 questions a month. This comes from real test requests (about 8,600 tokens each) and AWS's December 31, 2026 prices ($0.15 per million input tokens and $0.60 per million output tokens). If prices or the model change, update `server/config.js`.
+A question costs about $0.0015, or roughly $1.50 per 1,000 questions, so $10 covers about 6,500 questions a month. This is estimated from real test requests (about 8,700 tokens each, before purpose, nomination and deadline were added for every award) and AWS's December 31, 2026 prices ($0.15 per million input tokens and $0.60 per million output tokens). If prices or the model change, update `server/config.js`.
 
 ## Accuracy so far
 
