@@ -62,6 +62,12 @@ test('filters narrow the list, and can be removed one at a time or together', as
   assert.deepEqual(await page.locator('#elig optgroup').evaluateAll(l => l.map(g => g.label)), ['Citizenship', 'GPA']); assert.deepEqual(page.problems, []);
 });
 
+test('the site name is underlined on hover, but not on the home page', async () => {
+  const page = await open(), line = async () => { await page.hover('#home-link'); return page.locator('#home-link').evaluate(e => getComputedStyle(e).textDecorationLine); };
+  assert.equal(await line(), 'none'); await openAward(page, 'udall'); assert.equal(await line(), 'underline'); await openSaved(page); assert.equal(await line(), 'underline');
+  await page.click('#home-link'); await page.waitForSelector('#app:not([hidden])'); assert.equal(await line(), 'none'); assert.deepEqual(page.problems, []);
+});
+
 test('Back steps through the pages, then returns to the same place in the list', async () => {
   const page = await open({}, aiBase); await save(page, 'Goldwater', 'Goldwater Scholarship'); await page.locator('.past-list summary').click(); await row(page, 'Goldwater').locator('.open').click(); assert.equal(await page.locator('#app').isVisible(), false); await openSaved(page); await page.locator('#page .open').click(); await page.goBack(); await page.waitForFunction(() => document.activeElement.textContent === 'Goldwater Scholarship' && document.querySelector('#page-title').textContent === 'Saved awards'); await page.goBack(); await page.waitForFunction(() => /Goldwater/.test(document.querySelector('#page-title').textContent));
   await page.locator('footer').getByRole('link', { name: 'Terms' }).click(); await page.waitForFunction(() => document.querySelector('#page-title').textContent === 'Terms'); await page.goBack(); await page.waitForFunction(() => /Goldwater/.test(document.querySelector('#page-title').textContent));
