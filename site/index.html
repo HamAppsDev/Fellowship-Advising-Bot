@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Find fellowships to ask about, with deadlines and next steps. An unofficial student project for Hamilton College students.">
 <title>Fellowship Finder</title>
@@ -12,34 +12,39 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<a class="skip" href="#app">Skip to the main part</a>
-<header class="top"><div class="wrap bar"><p><span class="brand">Fellowship Finder</span> <span class="tagline">Unofficial student project. <span id="draft"></span></span></p><button type="button" id="open-shortlist" hidden>Saved <span id="count">0</span></button></div></header>
-<main id="main" class="wrap">
-  <p id="loading">Loading awards…</p>
+<a class="skip" href="#main">Skip to the main part</a>
+<header class="top"><div class="wrap bar"><p class="brand"><a href="#home" id="home-link">Fellowship Finder</a></p><button type="button" id="open-shortlist" hidden>Saved <span id="count">0</span></button></div></header>
+<main id="main" tabindex="-1">
+  <p id="loading" class="wrap">Loading awards…</p>
   <div id="app" tabindex="-1" hidden>
-    <div id="stage"></div>
-    <div id="ask-area">
-      <form id="ask-form" autocomplete="off"><svg width="0" height="0" class="defs" aria-hidden="true"><defs><linearGradient id="glow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset=".55" stop-color="#7c3aed"/><stop offset="1" stop-color="#be185d"/></linearGradient></defs></svg>
-        <label id="ask-label" for="ask"><svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#glow)" d="M10 3c.8 5.2 2.8 7.2 8 8-5.2.8-7.2 2.8-8 8-.8-5.2-2.8-7.2-8-8 5.2-.8 7.2-2.8 8-8Zm9 12c.35 2.3 1.2 3.15 3.5 3.5-2.3.35-3.15 1.2-3.5 3.5-.35-2.3-1.2-3.15-3.5-3.5 2.3-.35 3.15-1.2 3.5-3.5Z"/></svg><span id="ask-title"></span></label>
-        <div class="ask-row"><input id="ask" type="text" aria-describedby="ask-note"><button type="submit" id="ask-go"><span class="sr"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></form>
+    <section id="hero" aria-labelledby="hero-title"><div class="wrap" id="ask-area">
+      <h1 id="hero-title" tabindex="-1">Find your fellowship</h1><p id="hero-note"></p>
+      <form id="ask-form" autocomplete="off"><svg width="0" height="0" class="defs" aria-hidden="true"><defs><linearGradient id="glow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7db2ff"/><stop offset=".55" stop-color="#b79bff"/><stop offset="1" stop-color="#ff9ecb"/></linearGradient></defs></svg>
+        <label id="ask-label" class="sr" for="ask"></label>
+        <div class="ask-row"><svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#glow)" d="M10 3c.8 5.2 2.8 7.2 8 8-5.2.8-7.2 2.8-8 8-.8-5.2-2.8-7.2-8-8 5.2-.8 7.2-2.8 8-8Zm9 12c.35 2.3 1.2 3.15 3.5 3.5-2.3.35-3.15 1.2-3.5 3.5-.35-2.3-1.2-3.15-3.5-3.5 2.3-.35 3.15-1.2 3.5-3.5Z"/></svg><input id="ask" type="text"><label class="sr" for="ask-year">Your year, used only in this browser</label><span class="year"><select id="ask-year"></select></span><button type="submit" id="ask-go"><span class="sr"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></form>
       <ul id="hits" aria-label="Matching awards"></ul>
       <div id="examples" role="group" aria-label="Example questions"><button type="button">I want to do black hole research</button><button type="button">When is the Truman due?</button><button type="button">What is there for sophomores?</button></div>
-      <p id="demo" hidden>Demo mode: practice replies from simple keyword matching, not a real AI.</p>
-      <div id="answer" hidden><div id="answer-body" role="status"></div><button type="button" id="answer-close" class="plain">Close answer</button></div>
-      <p id="ask-note" class="small"></p>
-    </div>
-    <section id="results" aria-labelledby="results-title">
-      <h1 id="results-title" tabindex="-1"></h1><p id="hint" class="note"></p>
-      <p id="todo"></p>
+    </div></section>
+    <div class="wrap"><div id="answer" hidden><div id="answer-body" role="status" tabindex="-1"></div><button type="button" id="answer-close" class="plain">Close answer</button></div></div>
+    <section id="results" class="wrap" aria-labelledby="results-title">
+      <h2 id="results-title" class="bar-title">Explore Fellowships</h2>
+      <div id="filters" role="group" aria-label="Filters"><div><label for="elig">Eligibility</label><div id="chips"></div><div class="pick"><select id="elig"></select></div></div><div><label for="goal">Purpose</label><div class="pick"><select id="goal"></select></div></div><div><label for="process">Application Process</label><div class="pick"><select id="process"></select></div></div></div>
+      <div class="count"><p id="count-line" class="small"></p><button type="button" class="plain" id="clear" hidden>Clear filters</button></div>
+      <div class="cols" aria-hidden="true"><span>Fellowships</span><span>Eligibility</span><span>Purpose</span><span>Application Process</span></div>
       <div id="cards"></div>
     </section>
   </div>
-  <noscript><p>This tool needs JavaScript. You can see every award on <a href="https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards">Hamilton's Award Opportunities page</a>.</p></noscript>
+  <article id="page" class="wrap" hidden></article>
+  <noscript><p class="wrap">This tool needs JavaScript. You can see every award on <a href="https://www.hamilton.edu/academics/centers/fellowships/awards/national-awards">Hamilton's Award Opportunities page</a>.</p></noscript>
 </main>
-<footer class="wrap">
-  <p>Made by HamApps at the request of the Director of Student Fellowships. Not an official Hamilton College website. It can't tell you that you are definitely eligible. <span id="checked"></span></p>
-  <p><button type="button" id="open-privacy" class="plain">Privacy: where your answers go</button></p>
-</footer>
+<footer><div class="wrap">
+  <nav aria-label="About this site"><ul class="foot-more"><li><a href="#terms" data-open="terms">Terms</a></li><li><a href="#privacy" data-open="privacy">Privacy</a></li></ul></nav>
+  <p>Fellowship Finder: fellowships and scholarships for Hamilton College students, with deadlines and how to apply.</p>
+  <p>A student project, not an official Hamilton College website.</p>
+  <p class="made"><img src="hamapps.png" alt="" width="58" height="50"><span>Made by <a href="https://hamapps.dev">HamApps</a></span></p>
+  <p>To confirm that you're eligible, please ask the fellowships office.</p>
+</div></footer>
+<button type="button" id="top" hidden><svg width="26" height="14" viewBox="0 0 26 14" aria-hidden="true"><path d="M1 13 13 1l12 12" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>TOP</button>
 <dialog id="panel" aria-labelledby="panel-title"><button type="button" id="panel-close">Close</button><div id="panel-body"></div></dialog>
 <div id="status" class="sr" role="status"></div>
 </body>

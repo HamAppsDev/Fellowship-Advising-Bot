@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { siteData } from './site-data.mjs';
 import { demoHandler } from '../server/demo.js';
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const root = path.resolve('site');
 export const serve = (port, { ai } = {}) => new Promise((done, fail) => {
   const server = http.createServer(async (req, res) => {

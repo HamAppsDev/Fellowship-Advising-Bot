@@ -41,12 +41,16 @@ The AI boxes are off on your computer, and on for the preview. To see them here 
 
 ## How the page works
 
-Three quick questions and the ask box sit on top, with every award below from the start. A student:
+The ask box sits on top, with filters and every award below. A student:
 
-1. Taps what they want to do, their year and their citizenship. Any question can be skipped, and the list narrows with each tap.
-2. Sees every award, soonest deadline first, with the ones that probably don't fit at the end. Their answers appear as one sentence, and each part can be changed in place.
-3. Reads everything on the card: dates, rules, requirements, steps and links. Nothing else has to be opened. "Apply" goes straight to the first step, which is the official site, Hamilton's page or a meeting.
+1. Asks the AI, types part of an award's name, or scrolls the list. The soonest deadlines come first.
+2. Picks a year, citizenship, GPA range, purpose or application process to narrow the list. Everything is optional. Awards that probably don't fit move to the end, with the reason.
+3. Opens an award to see its own page: who can apply, how to apply, deadlines, requirements and links.
 4. Saves awards, then prints them or adds the dates to a calendar.
+
+Terms and Privacy have their own pages, linked at the bottom. Until the fellowships office has checked every award, Terms says so.
+
+The look uses Hamilton's blue and buff. Hamilton's own font, Mallory, is licensed to the college, so the site uses Commissioner, a free font (`site/commissioner-license.txt`).
 
 One box handles search and questions. Typing part of an award's name finds it in the browser, for free. Only a question goes to the AI.
 
