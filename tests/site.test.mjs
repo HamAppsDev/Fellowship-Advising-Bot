@@ -79,7 +79,7 @@ test('a card holds everything, so no award opens the side panel', async () => {
 test('a broken link leads to a person, and what comes after winning is not a requirement to apply', async () => {
   const page = await open(); await answer(page, "I'm not sure yet", 'Junior', 'Yes'); const text = await openAward(page, 'microsoft');
   assert.match(text, /If you win \(not needed to apply\)\s+Complete a paid summer internship[\s\S]*How to apply\s+We don't have a working link[\s\S]*Ask Melissa Welshans where to apply[\s\S]*Ask how to apply\s+Book a meeting/); assert.doesNotMatch(text, /You also need/); assert.match(await page.locator('#answer .apply').getAttribute('href'), /starfish/);
-  assert.match(await openAward(page, 'gates cambridge'), /You also need[\s\S]*Gain admission to Cambridge[\s\S]*Apply\s+Opens the official site/); assert.match(await openAward(page, 'goldwater'), /Closed for this cycle[\s\S]*Get ready for next time/); assert.deepEqual(page.problems, []);
+  assert.match(await openAward(page, 'gates cambridge'), /You also need[\s\S]*Gain admission to Cambridge[\s\S]*Get ready for next time\s+Opens the official site/); assert.match(await openAward(page, 'goldwater'), /Closed for this cycle[\s\S]*Get ready for next time/); assert.deepEqual(page.problems, []);
 });
 
 test('saved awards have deadlines and next steps, and can be printed or downloaded', async () => {

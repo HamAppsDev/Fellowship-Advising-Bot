@@ -52,7 +52,7 @@ test('a goal gets a recommendation: the best match and why, what to do later, an
   broken = SCIENCE; await tap(page, 'I want to do black hole research'); assert.match(await settled(page), /3 awards could suit that/); await noAxe(page);
   await tap(page, 'See which ones I can get'); assert.match(await page.locator('#stage').innerText(), /best match for “I want to do black hole research”/); await tap(page, 'Junior'); await tap(page, 'Yes');
   const text = await page.locator('#answer-body').innerText();
-  assert.match(text, /Start here\s+Best match for you\s+International Summer Research[\s\S]*Open to sophomores and juniors\. You'll be a junior[\s\S]*Good for later\s+NSF Graduate[\s\S]*You'd be a senior next year[\s\S]*Strong match, but you can't apply\s+Goldwater[\s\S]*you'd be a senior then/);
+  assert.match(text, /Start here\s+Best match for you\s+International Summer Research[\s\S]*Open to sophomores and juniors\. You'll be a junior[\s\S]*Good for later\s+NSF Graduate[\s\S]*Closed for this cycle[\s\S]*next year, you'd be a senior then[\s\S]*Strong match, but you can't apply\s+Goldwater[\s\S]*you'd be a senior then/);
   await noAxe(page); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.selectOption('#citizen', 'other'); assert.match((await page.locator('#answer-body').innerText()).split("can't apply")[1], /NSF Graduate[\s\S]*Not open to/); // the recommendation follows the sentence
   broken = null; assert.deepEqual(page.posts.map(r => r.postDataJSON()), [{ task: 'ask', text: 'I want to do black hole research' }], 'one question, with no year or citizenship in it'); assert.deepEqual(page.problems, []);

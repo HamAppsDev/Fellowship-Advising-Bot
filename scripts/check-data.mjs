@@ -30,6 +30,12 @@ export function checkData(data, { rows = listRows() } = {}) {
       if (p.status !== 'unknown' && !p.sources?.length) err(`${f}: no source`);
       for (const s of p.sources || []) {
         if (s.from === 'melissa') continue;
+        // Dates from an award's own site are not cached, so only their form is checked. Nothing else may use that source.
+        if (s.from === 'official-site') {
+          if (!/^(deadline$|other_dates )/.test(f)) err(`${f}: only dates may come from an official site`);
+          if (!s.text || !/^https:\/\//.test(s.url || '') || !/^\d{4}-\d\d-\d\d$/.test(s.checked || '')) err(`${f}: official-site source needs text, url and checked date`);
+          continue;
+        }
         quotes++;
         if (!s.url || !page(s.url).includes(norm(s.text))) err(`${f}: quote not on page: "${s.text}"`);
       }
@@ -40,7 +46,7 @@ export function checkData(data, { rows = listRows() } = {}) {
     const same = (f, got, want) => { if (!edited(f) && got !== want) err(`${f} differs from list page: "${got}" / "${want}"`); };
     same('description', a.description, r.description);
     if (!edited('nomination_required') && a.nomination_required.value !== 'unclear') same('nomination_required', a.nomination_required.value, r.nomination);
-    if (r.deadline_text || !edited('deadline')) same('deadline', a.deadline, r.deadline_text ? parseListDate(r.deadline_text) : null);
+    if (r.deadline_text || (!edited('deadline') && a.deadline_source?.from !== 'official-site')) same('deadline', a.deadline, r.deadline_text ? parseListDate(r.deadline_text) : null);
     if (!edited('class_years') && !a.class_years.sources.some(s => s.text === r.class_text)) err('class year text differs from list page');
   }
   for (const n of byName.keys()) if (!data.awards.some(a => a.melissa_edits?.includes('name'))) e.push(`On the list page but not in the data: ${n}`);

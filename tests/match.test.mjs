@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { siteData } from '../scripts/site-data.mjs';
 import { evaluate, matchAll, emptyProfile, classesAt, gradYearOptions, timing, deadlineMoment } from '../site/match.js';
-import { howToApply, makeIcs, shortlistText, calendarEvents, longDate } from '../site/format.js';
+import { howToApply, makeIcs, fromOfficial, shortlistText, calendarEvents, longDate } from '../site/format.js';
 
 const { awards, concentrations, meta } = siteData();
 const NOW = new Date('2026-12-25T17:00:00Z');
@@ -97,12 +97,22 @@ test('sensitive requirements are notes for the student, not questions', () => {
 });
 
 test('calendar file has only listed, upcoming dates in the right zone', () => {
-  const ics = makeIcs(awards, NOW), flat = ics.replace(/\r\n /g, '');
-  assert.equal(calendarEvents(awards, NOW).length, 7);
+  const hamilton = awards.filter(a => a.deadline_source?.from !== 'official-site' && !a.other_dates.some(fromOfficial));
+  const ics = makeIcs(hamilton, NOW), flat = ics.replace(/\r\n /g, '');
+  assert.equal(calendarEvents(hamilton, NOW).length, 7);
   assert.equal((flat.match(/BEGIN:VEVENT/g) || []).length, 7);
   assert.deepEqual(flat.match(/DTSTART:\S+/g).sort(), ['DTSTART:20270106T170000Z', 'DTSTART:20270203T170000Z', 'DTSTART:20270210T170000Z', 'DTSTART:20270217T170000Z', 'DTSTART:20270217T170000Z', 'DTSTART:20270222T170000Z', 'DTSTART:20270303T170000Z']);
   assert.ok(ics.split('\r\n').every(l => Buffer.byteLength(l) <= 75));
   assert.match(flat, /not the final application deadline/);
+});
+
+test('dates from an official site are used, and are never credited to Hamilton', () => {
+  const text = id => shortlistText([run(id, {}, NOW)], P({}), {}, meta, NOW);
+  assert.match(text('mandela-rhodes'), /Award deadline: Wednesday, April 14, 2027 at 5:59 PM Eastern/);
+  assert.match(text('joint-japan-world-bank'), /Application window 2 closes: Friday, May 21, 2027/);
+  assert.match(text('davis-putter'), /From the official site: April 1 each year\./);
+  for (const a of awards.filter(a => a.deadline_source?.from === 'official-site')) assert.doesNotMatch(text(a.id), /Hamilton's page says/, a.id);
+  assert.ok(calendarEvents(awards, NOW).some(e => e.a.id === 'samuel-huntington' && e.date === '2027-02-09'));
 });
 
 test('GPA and citizenship stay out of the shortlist unless added', () => {

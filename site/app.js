@@ -79,15 +79,17 @@ function deadlineLines(a, time) {
     const what = `${DEADLINE_LABEL[a.deadline_type]}: ${longDate(a.deadline)}`;
     out.push(h('p', { class: 'when' }, time.state === 'upcoming' ? h('strong', {}, what) : [what, ' ', h('span', { class: 'tag past' }, time.state === 'late' ? 'First campus date passed' : 'Passed for this cycle: plan for next year')]));
     if (isEarlyStep(a.deadline_type) && time.state === 'upcoming') out.push(h('p', { class: 'small' }, 'This is an early step, not the final application deadline.'));
+    if (a.deadline_source?.from === 'official-site') out.push(h('p', { class: 'small' }, `This date is from the award's own site, checked ${plainDate(a.deadline_source.checked)}. Hamilton's page doesn't list one.`));
   } else out.push(h('p', { class: 'when' }, "Hamilton's page doesn't list a deadline. ", goodLink(a) ? ['Look on ', link(a.official_url, 'the official site', `for ${a.name}`), '.'] : 'Ask Melissa Welshans.'));
   for (const d of fixedDates(a, new Date())) out.push(h('p', { class: 'small' }, time.state === 'late' ? h('strong', {}, d.text) : d.text));
-  for (const d of looseDates(a)) out.push(h('p', { class: 'small' }, `${d.label}: Hamilton's page says “${d.text}” with no year. Check the official site.`));
+  for (const d of looseDates(a)) out.push(h('p', { class: 'small' }, `${d.line} Check the official site.`));
   return out;
 }
 const bullets = (title, items, tag = 'h4') => items.length ? [h(tag, { class: 'minor' }, title), h('ul', {}, items.map(t => h('li', {}, t)))] : [];
+const sourceName = s => s.from === 'official-site' ? 'Official site' : s.url === LIST_PAGE ? 'Awards list' : 'Award page';
 function sources(a) {
   const rows = [['Nomination', a.nomination_required], ['Deadline', a.deadline_source && { sources: [a.deadline_source] }], ...a.other_dates.map(d => ['Date', d]), ['Class year', a.class_years], ['Citizenship', a.citizenship], ['GPA', a.gpa], ['Field', a.fields_of_study], ...a.other_requirements.map(r => ['Requirement', r])];
-  return h('ul', { class: 'sources' }, rows.flatMap(([k, o]) => (o?.sources || []).map(s => h('li', {}, `${k}: `, s.url ? [`“${s.text}” `, link(s.url, s.url === LIST_PAGE ? 'Awards list' : 'Award page')] : s.text))));
+  return h('ul', { class: 'sources' }, rows.flatMap(([k, o]) => (o?.sources || []).map(s => h('li', {}, `${k}: `, s.url ? [`“${s.text}” `, link(s.url, sourceName(s))] : s.text))));
 }
 // ---------- Everything about one award ----------
 const cap = t => t[0].toUpperCase() + t.slice(1);
@@ -113,7 +115,7 @@ function dueBlock(r) {
   if (r.time.state === 'passed') lines.push('Closed for this cycle', `${step ? `The ${step} was` : 'It was'} due ${exact(a.deadline)}`);
   else if (r.time.state === 'unknown') lines.push('No deadline listed', looseDates(a).length ? '' : goodLink(a) ? 'Check the official site' : 'Ask Melissa Welshans');
   else lines.push(`Due ${exact(r.time.next ? a.other_dates.find(d => d.date && +deadlineMoment(d.date) === +r.time.next).date : a.deadline)}`, `${cap(left)}${r.time.next ? ' for the full campus application' : step ? ` for the ${step}, an early step` : ''}`);
-  return h('div', { class: `due ${kind}` }, h('p', {}, lines[0]), [lines[1], ...others, ...looseDates(a).map(d => `${d.label}: Hamilton's page says “${d.text}” with no year`)].filter(Boolean).map(t => h('p', { class: 'small' }, t)));
+  return h('div', { class: `due ${kind}` }, h('p', {}, lines[0]), [lines[1], ...others, a.deadline_source?.from === 'official-site' ? `From the award's own site, checked ${plainDate(a.deadline_source.checked)}` : '', ...looseDates(a).map(d => d.line)].filter(Boolean).map(t => h('p', { class: 'small' }, t)));
 }
 const money = text => text.split(/([$£€]\d[\d,]*)/).map((t, i) => i % 2 ? h('strong', {}, t) : t);
 function awardDetails(r) {
@@ -130,7 +132,7 @@ function awardDetails(r) {
   h('div', { class: 'links' }, a.official_url ? h('span', {}, link(a.official_url, a.link_problem ? "Link on Hamilton's list" : 'Official site', `for ${a.name}`), a.link_problem ? ' (may not open the right page)' : '') : null,
     a.hamilton_url ? link(a.hamilton_url, "Hamilton's page", `for ${a.name}`) : link(LIST_PAGE, "Hamilton's awards list", `for ${a.name}`), how.main === 'meet' ? null : link(data.meta.compass_url, 'Meet with Melissa Welshans', `about ${a.name}`),
     events.length ? h('button', { type: 'button', class: 'plain', onclick: () => download(`${a.id}.ics`, 'text/calendar;charset=utf-8', makeIcs([a], new Date())) }, 'Add to calendar', h('span', { class: 'sr' }, ` ${a.name}`)) : null),
-  h('details', {}, h('summary', {}, "Hamilton's exact wording", h('span', { class: 'sr' }, ` for ${a.name}`)), sources(a))];
+  h('details', {}, h('summary', {}, 'Exact wording and sources', h('span', { class: 'sr' }, ` for ${a.name}`)), sources(a))];
 }
 function card(r) {
   const a = r.award;
@@ -221,7 +223,7 @@ const TOPIC = {
 function factRow(a, topic) {
   const [name, value, from] = TOPIC[topic](a), seen = new Set(), src = (from || []).filter(s => s?.url && !seen.has(s.url + s.text) && seen.add(s.url + s.text));
   return h('div', {}, h('dt', {}, name), h('dd', {}, value || ["Hamilton's page doesn't say. ", ASK_ELSE()]),
-    value && src.length ? h('dd', { class: 'small' }, 'Source: ', src.map((s, i) => [i ? '; ' : '', s.text ? `“${s.text}” ` : '', link(s.url, s.url === LIST_PAGE ? 'Awards list' : 'Award page', `for ${a.name}`)])) : null);
+    value && src.length ? h('dd', { class: 'small' }, 'Source: ', src.map((s, i) => [i ? '; ' : '', s.text ? `“${s.text}” ` : '', link(s.url, sourceName(s), `for ${a.name}`)])) : null);
 }
 const meet = () => link(data.meta.compass_url, 'Melissa Welshans', 'in Compass');
 const ASK_TEXT = {

@@ -18,8 +18,14 @@ export const DATE_LABEL = { 'campus-application': 'Full campus application', nat
 export const NOMINATION = { yes: 'Campus nomination required', no: 'No campus nomination', unclear: 'Nomination unclear' };
 
 // Timing printed without a year is shown as a quote, never as a date. Very old pages are left out.
-export const looseDates = a => a.other_dates.filter(d => !d.date && !d.outdated).map(d => ({ label: DATE_LABEL[d.type], text: d.text.replace(/\s*\(no year given\)/, '') }));
-export const fixedDates = (a, now) => a.other_dates.filter(d => d.date).map(d => ({ date: d.date, text: `${DATE_LABEL[d.type]}: ${longDate(d.date)}${now > deadlineMoment(d.date) ? ' (passed)' : ''}` }));
+// Dates read on an award's own site are worded as such, never as Hamilton's.
+export const fromOfficial = d => d?.sources?.[0]?.from === 'official-site';
+export const looseDates = a => a.other_dates.filter(d => !d.date && !d.outdated).map(d => {
+  const text = d.text.replace(/\s*\(no year given\)/, ''), label = DATE_LABEL[d.type];
+  return { label, text, line: fromOfficial(d) ? `From the official site: ${text}.` : `${label}: Hamilton's page says “${text}” with no year.` };
+});
+const dateLabel = d => fromOfficial(d) ? d.text : DATE_LABEL[d.type];
+export const fixedDates = (a, now) => a.other_dates.filter(d => d.date).map(d => ({ date: d.date, text: `${dateLabel(d)}: ${longDate(d.date)}${now > deadlineMoment(d.date) ? ' (passed)' : ''}` }));
 
 export function nextStep(a, time) {
   const nom = a.nomination_required.value;
@@ -75,7 +81,7 @@ function fold(line) { // the format allows 75 bytes per line
 export function calendarEvents(awards, now) {
   return awards.flatMap(a => [
     ...(a.deadline ? [{ a, key: a.deadline_type, label: DEADLINE_LABEL[a.deadline_type], date: a.deadline }] : []),
-    ...a.other_dates.filter(d => d.date).map(d => ({ a, key: d.type, label: DATE_LABEL[d.type], date: d.date })),
+    ...a.other_dates.filter(d => d.date).map(d => ({ a, key: d.type, label: dateLabel(d), date: d.date })),
   ]).filter(e => deadlineMoment(e.date) >= now);
 }
 export function makeIcs(awards, now) {
@@ -106,7 +112,7 @@ export function shortlistItem(r, include, now) {
   return {
     name: a.name, nomination: NOMINATION[a.nomination_required.value],
     deadline: a.deadline ? `${DEADLINE_LABEL[a.deadline_type]}: ${longDate(a.deadline)}${r.time.state === 'upcoming' ? '' : r.time.state === 'late' ? ' (passed)' : ' (passed for this cycle)'}` : 'Deadline not listed. Check the official site.',
-    more: [...fixedDates(a, now).map(d => d.text), ...looseDates(a).map(d => `${d.label}: Hamilton's page says "${d.text}" with no year`)],
+    more: [...fixedDates(a, now).map(d => d.text), ...looseDates(a).map(d => d.line)],
     confirm: [...r.blockers, ...r.confirm].map(c => shareable(c, include)).concat(r.silent || []), needs: r.needs, after: r.after,
     next: nextStep(a, r.time), links: [a.hamilton_url, a.official_url].filter(Boolean),
   };

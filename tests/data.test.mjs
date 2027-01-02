@@ -34,7 +34,9 @@ test('checker catches wrong deadlines, invented quotes, bad values and missing a
     'links back': d => { get(d, 'roothbert').official_url = data.meta.source_page; },
     'no source': d => { get(d, 'udall').citizenship.sources = []; },
     'not in the data': d => { d.awards.splice(3, 1); },
-    'disagree': d => { get(d, 'jet').deadline_type = 'external'; },
+    'disagree': d => { get(d, 'microsoft').deadline_type = 'external'; },
+    'only dates may come': d => { get(d, 'udall').citizenship.sources = [{ ...get(d, 'jet').deadline_source }]; },
+    'needs text, url and checked': d => { delete get(d, 'jet').deadline_source.checked; },
   };
   for (const [want, fn] of Object.entries(breaks)) {
     const d = structuredClone(data); fn(d);
@@ -53,7 +55,7 @@ test('spreadsheet corrections come through, are credited to Melissa, and touch n
     set('goldwater', 'U.S. citizens can apply?', 'yes');
     set('goldwater', 'Checked and correct?', 'yes');
     set('jet', 'Deadline date', new Date('2027-11-15T00:00:00Z'));
-    set('gates-cambridge', 'Deadline date', '10/15/2027');
+    set('american-scandinavian-foundation', 'Deadline date', '10/15/2027');
     set('elie-wiesel-prize', 'Class years', 'junior, senior');
     set('marshall', 'Minimum GPA (number, none, or unknown)', 3.5);
     ws.addRow(['', 'Example New Award']);
@@ -65,11 +67,11 @@ test('spreadsheet corrections come through, are credited to Melissa, and touch n
   assert.equal(get(r.data, 'goldwater').verified_by_melissa, true);
   assert.equal(get(r.data, 'jet').deadline, '2027-11-15');
   assert.equal(get(r.data, 'jet').deadline_type, 'external');
-  assert.equal(get(r.data, 'gates-cambridge').deadline, '2027-10-15');
+  assert.equal(get(r.data, 'american-scandinavian-foundation').deadline, '2027-10-15');
   assert.deepEqual(get(r.data, 'elie-wiesel-prize').class_years.value, ['junior', 'senior']);
   assert.equal(get(r.data, 'marshall').gpa.minimum, 3.5);
   assert.equal(get(r.data, 'example-new-award').added_by_melissa, true);
-  const touched = ['goldwater', 'jet', 'gates-cambridge', 'elie-wiesel-prize', 'marshall', 'example-new-award'];
+  const touched = ['goldwater', 'jet', 'american-scandinavian-foundation', 'elie-wiesel-prize', 'marshall', 'example-new-award'];
   assert.deepEqual(r.data.awards.filter(a => !touched.includes(a.id)), data.awards.filter(a => !touched.includes(a.id)));
 });
 
